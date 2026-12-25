@@ -1,8 +1,10 @@
-Bulk Crap Uninstaller is a free open-source project hosted on GitHub. Marcin Szeniak is the project manager and lead developer.
-The official project is hosted at https://github.com/Klocman/Bulk-Crap-Uninstaller
+Cleanest
+Copyright 2026 the Cleanest authors
 
-In case of issues, please update to the latest official release. Non-official releases are not supported.
-If the issue presists, please post a bug report to https://github.com/Klocman/Bulk-Crap-Uninstaller/issues
+Cleanest is a fork of Bulk Crap Uninstaller
+(https://github.com/BCUninstaller/Bulk-Crap-Uninstaller), by Marcin Szeniak and
+contributors, licensed under the Apache License 2.0.
 
-If you wish to contribute, donate or otherwise help the project, please read the CONTRIBUTING file.
-https://github.com/Klocman/Bulk-Crap-Uninstaller/blob/master/CONTRIBUTING.md
+It was rewritten from scratch in Rust. The commit history before the rewrite is
+the work of the Bulk Crap Uninstaller authors. The current files do not include
+source code, artwork or data from that project.

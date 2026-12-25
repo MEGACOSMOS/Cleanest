@@ -1,68 +1,73 @@
-[![Donate](https://img.shields.io/badge/donate-paypal-brightgreen.svg)](http://klocmansoftware.weebly.com/donate.html)
-[![GitHub release](https://img.shields.io/github/release/klocman/Bulk-Crap-Uninstaller.svg)](https://github.com/Klocman/Bulk-Crap-Uninstaller/releases)
-[![license](https://img.shields.io/github/license/klocman/Bulk-Crap-Uninstaller.svg)](https://github.com/Klocman/Bulk-Crap-Uninstaller/blob/master/Licence.txt)
+<img src="assets/cleanest.png" width="88" alt="">
 
-### [:warning: Looking for maintainers :warning:](https://github.com/Klocman/Bulk-Crap-Uninstaller/discussions/289)
+# Cleanest
 
-# Bulk Crap Uninstaller
-Bulk Crap Uninstaller (or BCUninstaller) is a free (as in speech) program uninstaller. It excels at removing large amounts of applications with minimal user input. It can clean up leftovers, detect orphaned applications, run uninstallers according to premade lists, and much more! Even though BCU was made with IT pros in mind, it can be used by anyone with a basic understanding of how applications are installed/uninstalled in Windows.
+Desinstalador em massa para Windows 11, escrito em Rust com WinUI 3. É um fork do
+[Bulk Crap Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller) (BCU), reescrito de
+raiz: o histórico até à reescrita é do BCU, e o código e o desenho atuais são novos.
 
-BCU is fully compatible with Windows Store Apps, Steam, Windows Features and has special support for many uninstalling systems (NSIS, InnoSetup, Msiexec, and many other). Check below for a full list of functions.
+![Lista de aplicações](docs/aplicacoes.png)
 
-Bulk Crap Uninstaller is licensed under Apache 2.0 open source license, and can be used in both private and commercial settings for free and with no obligations, as long as no conditions of the license are broken.
+## O que muda em relação ao BCU
 
-[Visit the official homepage](https://www.bcuninstaller.com/) to see the full list of quirks and features!
+- **Uma janela, sem pop-ups.** Confirmar, acompanhar, rever restos e ver o resultado são etapas da
+  mesma página. Os avisos deslizam em baixo e desaparecem sozinhos.
+- **Um só pedido de permissão.** A app abre como administrador, por isso o Windows pergunta uma vez
+  e não por cada aplicação. Recusar não a impede de abrir, e há um interruptor nas Definições.
+- **Desinstalações silenciosas primeiro**, em paralelo quando é seguro. Alguns desinstaladores não
+  têm modo silencioso, nem como administrador. Esses ficam para o fim, um de cada vez.
+- **Restos com grau de confiança.** Só os seguros vêm selecionados. Os ficheiros vão para a
+  Reciclagem e o registo é exportado para `.reg` antes de ser alterado.
 
-[Read the online documentation](https://htmlpreview.github.io/?https://github.com/Klocman/Bulk-Crap-Uninstaller/blob/master/doc/BCU_manual.html) if you have any questions or issues (the help file included with all releases). If you didn't find an answer to your question, feel free to [open a new issue](https://github.com/Klocman/Bulk-Crap-Uninstaller/issues/new).
+A app só abre janelas do sistema em três casos: o pedido de administrador do Windows, o aviso do
+Windows quando algo não cabe na Reciclagem, e a falta do Windows App Runtime.
 
-## Download
-You can get the latest version from the releases page. Alternatively you can download it from one of these hosts:
-- [Download from dAppCDN](https://dappcdn.com/download/utilities/bulk-crap-uninstaller)
-- [Download from SourceForge](https://sourceforge.net/projects/bulk-crap-uninstaller/)
-- [Download from FossHub](https://www.fosshub.com/Bulk-Crap-Uninstaller.html)
+## O que encontra
 
-#### What are the different variants?
-- Setup - Installs BCU as a normal application. If your system is missing the required .NET runtime, it is automatically installed as well.
-- Portable - Self-contained version that does not require the .NET runtime to run. It includes a runtime which is why the file size is so large.
-- net - Stand-alone portable version that requires the .NET runtime to be installed. Much smaller file size than the full Portable version.
+Programas do registo (32 e 64 bits, por utilizador e por máquina), Microsoft Store, Steam, Scoop,
+Chocolatey e programas não registados nas pastas habituais. Também gere o que arranca com o Windows
+(registo, pastas de arranque, tarefas e serviços) e procura pastas abandonadas e atalhos partidos.
 
-#### Nightly builds
-If you want to get the latest features and fixes as soon as they are available, you can download a nightly build from the [actions page](https://github.com/Klocman/Bulk-Crap-Uninstaller/actions/workflows/ci.yaml).
+## Instalar
 
-## System requirements
-#### BCUninstaller v6
-- Earliest supported OS: Windows 10 (may work on Windows 7)
-- Requirements: .NET 8 desktop runtime (not needed for portable)
+Depois de compilar, `scripts\install.ps1` instala para o utilizador atual, sem administrador, com
+atalho no menu Iniciar. Remove-se em Definições › Aplicações instaladas; as definições e as cópias
+do registo ficam guardadas.
 
-To get this version download the latest release from the links below.
+## Compilar
 
-_*Note: Since none of the supported systems have x86 versions, v6 releases no longer include an x86 build. If you need one you can still compile it yourself, or you can use the AnyCPU build instead._
+Precisa do Windows 11 e do
+[Windows App Runtime 2.6 ou mais recente](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads).
 
-#### BCUninstaller v5
-- Earliest supported OS: Windows 7 SP1 with all Platform Updates (KB2670838, KB2533623, etc.)
-- Requirements: .NET 6 desktop runtime (not needed for portable)
+```powershell
+scripts\build.ps1          # versão final em dist\
+scripts\build.ps1 -Demo    # abre com dados fictícios, sem mexer no PC
+scripts\build.ps1 -Test    # testes e clippy
+```
 
-If you get a DLL error on startup then try running Windows Update. If you get a framework error, install .NET6 either manually or through Windows Update.
+Compila com Rust `x86_64-pc-windows-gnullvm` e [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw)
+em `~\.toolchains`. O `build.rs` também prevê o alvo MSVC, que ainda não foi testado.
 
-To get this version download the [latest available 5.x release](https://github.com/Klocman/Bulk-Crap-Uninstaller/releases/tag/v5.9).
+## Linha de comandos
 
-_*Note: The Portable version does not require the .NET6 runtime to be installed, since it is included (that's why the portable version is so large)._
+```powershell
+cleanest-cli list --json
+cleanest-cli uninstall "Nome da app"          # só mostra o que faria
+cleanest-cli uninstall "Nome da app" --clean --yes
+cleanest-cli leftovers
+cleanest-cli startup
+```
 
-#### BCUninstaller v1 - v4
-- Earliest supported OS: Windows XP (XP support may be dodgy in later releases)
-- Requirements: .Net Framework 4.5 (some versions can run on .Net Framework 3.5 with reduced functionality)
+## Estrutura
 
-Make sure you have .Net Framework 4.5 installed with all available updates for your system (it is not installed on XP by default).
+| Pacote | Função |
+| --- | --- |
+| `crates/cleanest-core` | Motor: descobrir, desinstalar, procurar e remover restos. Sem interface. |
+| `crates/cleanest-app` | Interface WinUI 3 (`windows-reactor`). O estado está em `shell.rs`, as páginas em `pages/`. |
+| `crates/cleanest-cli` | Linha de comandos sobre o mesmo motor. |
 
-To get this version compile the [legacy 4.x branch](https://github.com/Klocman/Bulk-Crap-Uninstaller/tree/legacy-4.x) or download the [latest available 4.x release](https://github.com/Klocman/Bulk-Crap-Uninstaller/releases/tag/v4.16).
+As definições e as cópias do registo ficam em `%LOCALAPPDATA%\Cleanest`.
 
-## How can I help?
-Please check the [contribution](CONTRIBUTING.md) notes!
+## Licença
 
-## Compiling
-Development is done on Visual Studio 2022. The solution should just load and build without doing anything extra, provided necessary VS features are installed.
-The installer is compiled with InnoSetup v6.4. To make a release you have to first run the `publish.bat` script.
-
-## Screenshots
-![preview](../gh-pages/assets/1.png)
-![preview](../gh-pages/assets/4.png)
+[Apache 2.0](LICENSE). Ver também [NOTICE](NOTICE).

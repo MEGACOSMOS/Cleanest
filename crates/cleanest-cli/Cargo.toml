@@ -1,0 +1,12 @@
+[package]
+name = "cleanest-cli"
+description = "Command line interface for Cleanest"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cleanest-core.workspace = true
+
+[lints]
+workspace = true
