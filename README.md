@@ -30,19 +30,23 @@ Chocolatey e programas não registados nas pastas habituais. Também gere o que 
 
 ## Instalar
 
-Depois de compilar, `scripts\install.ps1` instala para o utilizador atual, sem administrador, com
-atalho no menu Iniciar. Remove-se em Definições › Aplicações instaladas; as definições e as cópias
-do registo ficam guardadas.
+Precisa do Windows 11 x64 e do
+[Windows App Runtime 2.6 ou mais recente](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads).
+Descarrega o zip da [versão mais recente](https://github.com/MEGACOSMOS/Cleanest/releases/latest),
+extrai-o e abre `cleanest.exe`. O executável não está assinado, por isso o Windows pode avisar na
+primeira vez.
+
+Quem compila pode usar `scripts\install.ps1`, que instala para o utilizador atual, sem
+administrador, com atalho no menu Iniciar. Remove-se em Definições › Aplicações instaladas; as
+definições e as cópias do registo ficam guardadas.
 
 ## Compilar
-
-Precisa do Windows 11 e do
-[Windows App Runtime 2.6 ou mais recente](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads).
 
 ```powershell
 scripts\build.ps1          # versão final em dist\
 scripts\build.ps1 -Demo    # abre com dados fictícios, sem mexer no PC
 scripts\build.ps1 -Test    # testes e clippy
+scripts\build.ps1 -Package # versão final num zip, com as licenças de terceiros
 ```
 
 Compila com Rust `x86_64-pc-windows-gnullvm` e [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw)

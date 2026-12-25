@@ -162,8 +162,8 @@ pub fn page(shell: &Shell, context: &Context) -> View {
             .content(StackPanel::new().spacing(4.0).children((
                 theme::strong(format!("Cleanest {}", env!("CARGO_PKG_VERSION"))),
                 theme::body(lang.t(
-                    "Escrito em Rust com WinUI 3. Inspirado no Bulk Crap Uninstaller, de Marcin Szeniak.",
-                    "Written in Rust with WinUI 3. Inspired by Bulk Crap Uninstaller, by Marcin Szeniak.",
+                    "Fork do Bulk Crap Uninstaller, de Marcin Szeniak, reescrito em Rust com WinUI 3.",
+                    "A fork of Bulk Crap Uninstaller by Marcin Szeniak, rewritten in Rust with WinUI 3.",
                 ))
                 .opacity(0.68),
             )))
