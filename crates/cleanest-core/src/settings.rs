@@ -12,22 +12,14 @@ pub enum Theme {
     Dark,
 }
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Language {
-    #[default]
-    System,
-    Portuguese,
-    English,
-}
-
 /// User preferences. Unknown or missing fields fall back to their defaults, so old and new
 /// versions can read each other's files.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub theme: Theme,
-    pub language: Language,
+    /// A language tag, or `system` for that of Windows.
+    pub language: String,
     /// Ask for administrator rights once, when starting, and never again.
     pub elevate: bool,
     pub quiet: bool,
@@ -45,7 +37,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: Theme::System,
-            language: Language::System,
+            language: "system".into(),
             elevate: true,
             quiet: true,
             parallel: 2,

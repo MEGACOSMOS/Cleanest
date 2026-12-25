@@ -1,6 +1,7 @@
 mod apps;
 mod cleanup;
 mod flow;
+mod licenses;
 mod settings;
 mod startup;
 
@@ -43,6 +44,7 @@ pub fn window(shell: &Shell, context: &mut Context) -> View {
         Page::Startup => startup::page(shell, context),
         Page::Cleanup => cleanup::page(shell, context),
         Page::Settings => settings::page(shell, context),
+        Page::Licenses => licenses::page(shell, context),
     };
 
     let escape = context.callback(|()| Message::Escape);
@@ -60,9 +62,14 @@ pub fn window(shell: &Shell, context: &mut Context) -> View {
                     .keyed_menu_items(navigation(shell))
                     .footer_menu_items((item(
                         Page::Settings,
-                        shell.page,
+                        // The licenses are a part of the settings.
+                        if shell.page == Page::Licenses {
+                            Page::Settings
+                        } else {
+                            shell.page
+                        },
                         icon::SETTINGS,
-                        lang.t("Definições", "Settings"),
+                        lang.settings,
                     ),))
                     .on_selected_tag_changed(context.callback(|tag: Option<Rc<str>>| {
                         Message::Navigate(tag.map(|tag| tag.to_string()))
@@ -90,9 +97,9 @@ fn title_bar(shell: &Shell, context: &Context) -> TitleBar {
     const LOGO: &[u8] = include_bytes!("../../../../assets/cleanest.png");
     let lang = shell.lang;
     let mode = if shell.launch.demo {
-        lang.t("Demonstração", "Demo")
+        lang.demo
     } else if shell.elevated {
-        lang.t("Administrador", "Administrator")
+        lang.administrator
     } else {
         ""
     };
@@ -105,10 +112,10 @@ fn title_bar(shell: &Shell, context: &Context) -> TitleBar {
             AutoSuggestBox::new()
                 .width((shell.width * 0.36).clamp(220.0, 440.0))
                 .automation_id("search")
-                .automation_name(lang.t("Pesquisar", "Search"))
+                .automation_name(lang.search)
                 .placeholder_text(match shell.page {
-                    Page::Startup => lang.t("Pesquisar no arranque", "Search startup"),
-                    _ => lang.t("Pesquisar aplicações", "Search apps"),
+                    Page::Startup => lang.search_startup,
+                    _ => lang.search_apps,
                 })
                 .query_icon(Icon::font(icon::SEARCH))
                 .text(&shell.search)
@@ -131,28 +138,31 @@ fn navigation(shell: &Shell) -> Vec<KeyedView> {
     let lang = shell.lang;
     let mut items = vec![keyed(
         "apps",
-        item(Page::Apps, shell.page, icon::APPS, lang.t("Aplicações", "Apps")),
+        item(Page::Apps, shell.page, icon::APPS, lang.apps_title),
     )];
     // Present only while there is something to go back to.
     if let Some(flow) = &shell.flow {
         let label = match flow.stage {
             Stage::Running => format!(
                 "{} ({}/{})",
-                lang.t("A desinstalar", "Uninstalling"),
+                lang.nav_uninstalling,
                 flow.finished(),
                 flow.apps.len()
             ),
-            _ => lang.t("Desinstalação", "Uninstallation").to_string(),
+            _ => lang.nav_uninstallation.to_string(),
         };
-        items.push(keyed("flow", item(Page::Flow, shell.page, icon::DELETE, &label)));
+        items.push(keyed(
+            "flow",
+            item(Page::Flow, shell.page, icon::DELETE, &label),
+        ));
     }
     items.push(keyed(
         "startup",
-        item(Page::Startup, shell.page, icon::POWER, lang.t("Arranque", "Startup")),
+        item(Page::Startup, shell.page, icon::POWER, lang.startup),
     ));
     items.push(keyed(
         "cleanup",
-        item(Page::Cleanup, shell.page, icon::BROOM, lang.t("Limpeza", "Cleanup")),
+        item(Page::Cleanup, shell.page, icon::BROOM, lang.cleanup),
     ));
     items
 }
@@ -247,10 +257,8 @@ fn notice(shell: &Shell, context: &Context) -> Border {
                     .grid_column(2)
                     .on_click(context.callback(|()| Message::NoticeAction))
                     .content(match action {
-                        NoticeAction::Reveal(_) => lang.t("Mostrar", "Show"),
-                        NoticeAction::Elevate => {
-                            lang.t("Reiniciar como administrador", "Restart as administrator")
-                        }
+                        NoticeAction::Reveal(_) => lang.show,
+                        NoticeAction::Elevate => lang.restart_as_admin,
                     })
                     .into(),
             );
@@ -260,7 +268,7 @@ fn notice(shell: &Shell, context: &Context) -> Border {
                 .grid_column(3)
                 .content(theme::icon_button(
                     icon::CANCEL,
-                    lang.t("Fechar", "Close"),
+                    lang.close,
                     context.callback(|()| Message::DismissNotice),
                 ))
                 .into(),
@@ -270,7 +278,7 @@ fn notice(shell: &Shell, context: &Context) -> Border {
     let raised = match shell.page {
         Page::Apps => !shell.selected.is_empty(),
         Page::Flow | Page::Cleanup => true,
-        Page::Startup | Page::Settings => false,
+        Page::Startup | Page::Settings | Page::Licenses => false,
     };
     let offset = match (shell.notice_open, raised) {
         (false, _) => 72.0,

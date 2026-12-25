@@ -13,7 +13,11 @@ const PANEL: f64 = 348.0;
 pub fn page(shell: &Shell, context: &Context) -> View {
     // The panel gets its own column only when there is room for it.
     let docked = shell.width >= 980.0;
-    let panel_column = if docked && shell.details_open { PANEL } else { 0.0 };
+    let panel_column = if docked && shell.details_open {
+        PANEL
+    } else {
+        0.0
+    };
     Grid::new()
         .columns([GridLength::STAR, GridLength::Pixel(panel_column)])
         .children((
@@ -27,7 +31,7 @@ pub fn page(shell: &Shell, context: &Context) -> View {
                             if shell.is_loading() && shell.apps.is_empty() {
                                 "loading"
                             } else {
-                                shell.category.label(Lang::En)
+                                shell.category.label(Lang::English)
                             },
                             list(shell, context),
                         ),
@@ -42,26 +46,30 @@ pub fn page(shell: &Shell, context: &Context) -> View {
 fn heading(shell: &Shell, context: &Context) -> Grid {
     let lang = shell.lang;
     let summary = if shell.scanning && shell.apps.is_empty() {
-        lang.t("A procurar aplicações…", "Looking for apps…").to_string()
+        lang.looking_for_apps.to_string()
     } else {
         let size = shell.visible.iter().filter_map(|app| app.size).sum();
-        format!("{} · {}", lang.apps(shell.visible.len()), lang.size(size))
+        format!(
+            "{} · {}",
+            lang.count(lang.apps_count, shell.visible.len()),
+            lang.size(size)
+        )
     };
     let export = Button::new()
         .style(ButtonStyle::Subtle)
         .width(36.0)
         .height(32.0)
         .padding(0.0)
-        .automation_name(lang.t("Exportar", "Export"))
+        .automation_name(lang.export)
         .content(theme::glyph(icon::SAVE, 15.0))
         .menu(Menu::new(
             [
-                MenuItem::item("csv", lang.t("Exportar para CSV", "Export to CSV")),
-                MenuItem::item("json", lang.t("Exportar para JSON", "Export to JSON")),
+                MenuItem::item("csv", lang.export_csv),
+                MenuItem::item("json", lang.export_json),
             ],
             context.callback(|key: Key| Message::Export(key.as_str() == Some("json"))),
         ))
-        .tooltip(lang.t("Exportar lista", "Export list"));
+        .tooltip(lang.export_list);
     let refresh: View = if shell.scanning {
         ProgressRing::new()
             .width(18.0)
@@ -72,7 +80,7 @@ fn heading(shell: &Shell, context: &Context) -> Grid {
     } else {
         theme::icon_button(
             icon::REFRESH,
-            lang.t("Atualizar", "Refresh"),
+            lang.refresh,
             context.callback(|()| Message::Refresh),
         )
     };
@@ -80,18 +88,14 @@ fn heading(shell: &Shell, context: &Context) -> Grid {
         .min_width(170.0)
         .margin(Thickness::new(0.0, 0.0, 6.0, 0.0))
         .vertical_alignment(VerticalAlignment::Center)
-        .automation_name(lang.t("Ordenar por", "Sort by"))
+        .automation_name(lang.sort_by)
         .items_source(Sort::ALL.map(|sort| sort.label(lang)))
         .selected_index(Sort::ALL.iter().position(|&sort| sort == shell.sort))
         .on_selection_changed(context.callback(Message::Sort));
-    header(
-        lang.t("Aplicações", "Apps"),
-        summary,
-        vec![sort.into(), refresh, export],
-    )
+    header(lang.apps_title, summary, vec![sort.into(), refresh, export])
 }
 
-fn filters(shell: &Shell, context: &Context) -> SelectorBar {
+fn filters(shell: &Shell, context: &Context) -> ScrollViewer {
     let lang = shell.lang;
     let categories = Category::ALL
         .into_iter()
@@ -104,19 +108,24 @@ fn filters(shell: &Shell, context: &Context) -> SelectorBar {
         })
         .map(|category| {
             keyed(
-                category.label(Lang::En),
+                category.label(Lang::English),
                 SelectorBarItem::new()
                     .text(category.label(lang))
                     .is_selected(category == shell.category),
             )
         });
-    SelectorBar::new()
-        .margin(Thickness::new(20.0, 0.0, 32.0, 10.0))
+    let bar = SelectorBar::new()
         .automation_id("categories")
         .keyed_items(categories)
         .on_selected_text_changed(context.callback(|text: Option<Rc<str>>| {
             Message::Category(text.map(|text| text.to_string()))
-        }))
+        }));
+    // In some languages they do not all fit next to the details.
+    ScrollViewer::new()
+        .horizontal_scroll_bar_visibility(ScrollBarVisibility::Hidden)
+        .vertical_scroll_bar_visibility(ScrollBarVisibility::Disabled)
+        .margin(Thickness::new(20.0, 0.0, 32.0, 10.0))
+        .content(bar)
 }
 
 fn list(shell: &Shell, context: &Context) -> View {
@@ -125,12 +134,7 @@ fn list(shell: &Shell, context: &Context) -> View {
         return placeholders(shell, 9);
     }
     if shell.visible.is_empty() {
-        return theme::empty(
-            icon::SEARCH,
-            lang.t("Nada encontrado", "Nothing found"),
-            lang.t("Experimenta outra pesquisa ou categoria.", "Try another search or category."),
-        )
-        .into();
+        return theme::empty(icon::SEARCH, lang.nothing_found, lang.nothing_found_hint).into();
     }
     let largest = shell
         .visible
@@ -163,7 +167,11 @@ fn list(shell: &Shell, context: &Context) -> View {
         move |index| keys[index].id.clone(),
         move |index| View::component::<AppRow>(inputs[index].clone()),
     );
-    let bottom = if shell.selected.is_empty() { 24.0 } else { 88.0 };
+    let bottom = if shell.selected.is_empty() {
+        24.0
+    } else {
+        88.0
+    };
     theme::virtual_list(source, bottom).into()
 }
 
@@ -172,32 +180,43 @@ fn selection_bar(shell: &Shell, context: &Context) -> Border {
     let lang = shell.lang;
     let count = shell.selected_apps().count();
     let size = shell.selected_apps().filter_map(|app| app.size).sum();
-    let text = lang.count(count, ["selecionada", "selecionadas"], ["selected", "selected"]);
+    let text = lang.count(lang.selected_count, count);
     floating(shell, count > 0)
         .margin(Thickness::new(24.0, 0.0, 24.0, 20.0))
         .content(
-            theme::row(8.0).children((
-                theme::strong(text).vertical_alignment(VerticalAlignment::Center),
-                theme::caption(lang.size(size))
-                    .margin(Thickness::new(0.0, 0.0, 16.0, 0.0))
-                    .vertical_alignment(VerticalAlignment::Center),
-                Button::new()
-                    .style(ButtonStyle::Subtle)
-                    .on_click(context.callback(|()| Message::SelectVisible))
-                    .content(lang.t("Selecionar todas", "Select all")),
-                Button::new()
-                    .style(ButtonStyle::Subtle)
-                    .on_click(context.callback(|()| Message::ClearSelection))
-                    .content(lang.t("Limpar", "Clear")),
-                Button::new()
-                    .style(ButtonStyle::Accent)
-                    .automation_id("review")
-                    .on_click(context.callback(|()| Message::Review))
-                    .content(theme::icon_label(
-                        icon::DELETE,
-                        lang.t("Desinstalar", "Uninstall"),
-                    )),
-            )),
+            Grid::new()
+                .column_spacing(8.0)
+                // The size gives way first, and the button that uninstalls never does.
+                .columns([
+                    GridLength::Auto,
+                    GridLength::STAR,
+                    GridLength::Auto,
+                    GridLength::Auto,
+                    GridLength::Auto,
+                ])
+                .children((
+                    theme::strong(text).vertical_alignment(VerticalAlignment::Center),
+                    theme::caption(lang.size(size))
+                        .grid_column(1)
+                        .margin(Thickness::new(0.0, 0.0, 16.0, 0.0))
+                        .vertical_alignment(VerticalAlignment::Center),
+                    Button::new()
+                        .grid_column(2)
+                        .style(ButtonStyle::Subtle)
+                        .on_click(context.callback(|()| Message::SelectVisible))
+                        .content(lang.select_all),
+                    Button::new()
+                        .grid_column(3)
+                        .style(ButtonStyle::Subtle)
+                        .on_click(context.callback(|()| Message::ClearSelection))
+                        .content(lang.clear),
+                    Button::new()
+                        .grid_column(4)
+                        .style(ButtonStyle::Accent)
+                        .automation_id("review")
+                        .on_click(context.callback(|()| Message::Review))
+                        .content(theme::icon_label(icon::DELETE, lang.uninstall)),
+                )),
         )
 }
 
@@ -231,42 +250,47 @@ fn describe(shell: &Shell, app: &Arc<App>, context: &Context) -> View {
     };
 
     let mut badges = vec![
-        theme::badge(app_row::source_label(app.source, lang), palette.neutral(), palette).into(),
+        theme::badge(
+            app_row::source_label(app.source, lang),
+            palette.neutral(),
+            palette,
+        )
+        .into(),
     ];
     if app.broken {
-        let text = lang.t("Sem desinstalador", "No uninstaller");
+        let text = lang.no_uninstaller;
         badges.push(theme::badge(text, palette.caution(), palette).into());
     } else if app.is_quiet() {
-        let text = lang.t("Remoção silenciosa", "Silent removal");
+        let text = lang.silent_removal;
         badges.push(theme::badge(text, palette.success(), palette).into());
     }
     if app.protected {
-        let text = lang.t("Protegida", "Protected");
+        let text = lang.protected;
         badges.push(theme::badge(text, palette.caution(), palette).into());
     }
 
     let fields = [
-        (lang.t("Editor", "Publisher"), Some(app.publisher.clone())),
-        (lang.t("Versão", "Version"), Some(app.version.clone())),
-        (lang.t("Tamanho", "Size"), app.size.map(|size| lang.size(size))),
+        (lang.publisher, Some(app.publisher.clone())),
+        (lang.version, Some(app.version.clone())),
+        (lang.size_label, app.size.map(|size| lang.size(size))),
         (
-            lang.t("Instalada em", "Installed on"),
-            app.installed.map(|date| lang.date(date)),
+            lang.installed_on,
+            app.installed.map(|date| lang.format_date(date)),
         ),
         (
-            lang.t("Tecnologia", "Technology"),
+            lang.technology,
             (!app.installer.label().starts_with('-')).then(|| app.installer.label().to_string()),
         ),
         (
-            lang.t("Localização", "Location"),
+            lang.location,
             app.location.as_ref().map(|path| path.display().to_string()),
         ),
         (
-            lang.t("Comando de desinstalação", "Uninstall command"),
+            lang.uninstall_command,
             app.uninstall.as_ref().map(|command| command.display()),
         ),
         (
-            lang.t("Registo", "Registry"),
+            lang.registry,
             app.registry.as_ref().map(|key| key.to_string()),
         ),
     ];
@@ -289,7 +313,7 @@ fn describe(shell: &Shell, app: &Arc<App>, context: &Context) -> View {
         links.push(
             Button::new()
                 .on_click(send(Action::Reveal))
-                .content(theme::icon_label(icon::FOLDER, lang.t("Abrir pasta", "Open folder")))
+                .content(theme::icon_label(icon::FOLDER, lang.open_folder))
                 .into(),
         );
     }
@@ -297,7 +321,7 @@ fn describe(shell: &Shell, app: &Arc<App>, context: &Context) -> View {
         links.push(
             Button::new()
                 .on_click(send(Action::Website))
-                .content(theme::icon_label(icon::GLOBE, lang.t("Site", "Website")))
+                .content(theme::icon_label(icon::GLOBE, lang.website))
                 .into(),
         );
     }
@@ -322,7 +346,7 @@ fn describe(shell: &Shell, app: &Arc<App>, context: &Context) -> View {
                         .vertical_alignment(VerticalAlignment::Top)
                         .content(theme::icon_button(
                             icon::CANCEL,
-                            lang.t("Fechar", "Close"),
+                            lang.close,
                             context.callback(|()| Message::CloseDetails),
                         )),
                 )),
@@ -352,10 +376,7 @@ fn describe(shell: &Shell, app: &Arc<App>, context: &Context) -> View {
                         .horizontal_alignment(HorizontalAlignment::Stretch)
                         .is_enabled(!app.protected)
                         .on_click(send(Action::Uninstall))
-                        .content(theme::icon_label(
-                            icon::DELETE,
-                            lang.t("Desinstalar", "Uninstall"),
-                        )),
+                        .content(theme::icon_label(icon::DELETE, lang.uninstall)),
                 ),
         ))
         .into()

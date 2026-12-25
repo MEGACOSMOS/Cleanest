@@ -24,34 +24,26 @@ pub struct LeftoverRow;
 
 pub fn reason(evidence: Evidence, lang: Lang) -> &'static str {
     match evidence {
-        Evidence::WasInstallFolder => lang.t("pasta de instalação", "install folder"),
-        Evidence::UninstallEntry => lang.t("entrada de desinstalação", "uninstall entry"),
-        Evidence::PointsToRemovedApp => {
-            lang.t("aponta para a aplicação removida", "points to the removed app")
-        }
-        Evidence::NamedAfterProgram => lang.t("nome do executável", "named after its program"),
-        Evidence::SameName => lang.t("mesmo nome", "same name"),
-        Evidence::SimilarName => lang.t("nome parecido", "similar name"),
-        Evidence::InsidePublisherFolder => {
-            lang.t("dentro da pasta do editor", "inside the publisher's folder")
-        }
-        Evidence::Empty => lang.t("vazia", "empty"),
-        Evidence::NoPrograms => lang.t("sem programas", "has no programs"),
-        Evidence::BrokenShortcut => lang.t("destino não existe", "target is missing"),
-        Evidence::PublisherStillInstalled => {
-            lang.t("editor ainda instalado", "publisher still installed")
-        }
-        Evidence::MatchesInstalledApp => {
-            lang.t("pode ser de outra aplicação", "may belong to another app")
-        }
+        Evidence::WasInstallFolder => lang.why_install_folder,
+        Evidence::UninstallEntry => lang.why_uninstall_entry,
+        Evidence::PointsToRemovedApp => lang.why_points,
+        Evidence::NamedAfterProgram => lang.why_program_name,
+        Evidence::SameName => lang.why_same_name,
+        Evidence::SimilarName => lang.why_similar_name,
+        Evidence::InsidePublisherFolder => lang.why_publisher_folder,
+        Evidence::Empty => lang.why_empty,
+        Evidence::NoPrograms => lang.why_no_programs,
+        Evidence::BrokenShortcut => lang.why_missing_target,
+        Evidence::PublisherStillInstalled => lang.why_publisher_installed,
+        Evidence::MatchesInstalledApp => lang.why_other_app,
     }
 }
 
 pub fn confidence_badge(confidence: Confidence, lang: Lang, palette: Palette) -> Border {
     let (text, color) = match confidence {
-        Confidence::High => (lang.t("Seguro", "Safe"), palette.success()),
-        Confidence::Medium => (lang.t("Provável", "Likely"), palette.caution()),
-        Confidence::Low => (lang.t("Incerto", "Unsure"), palette.critical()),
+        Confidence::High => (lang.safe, palette.success()),
+        Confidence::Medium => (lang.likely, palette.caution()),
+        Confidence::Low => (lang.unsure, palette.critical()),
     };
     theme::badge(text, color, palette)
 }
@@ -76,7 +68,9 @@ fn describe(item: &Leftover) -> (String, String) {
         Target::Folder(path) | Target::File(path) => split(path),
         Target::Key(path) => (
             path.leaf().to_string(),
-            path.parent().map(|parent| parent.to_string()).unwrap_or_default(),
+            path.parent()
+                .map(|parent| parent.to_string())
+                .unwrap_or_default(),
         ),
         Target::Value(path, name) => (name.clone(), path.to_string()),
     }
@@ -91,7 +85,13 @@ impl Component for LeftoverRow {
     }
 
     fn view(&self, input: &Input, _: &mut ViewContext<Self>) -> View {
-        let Input { index, item, lang, palette, .. } = input;
+        let Input {
+            index,
+            item,
+            lang,
+            palette,
+            ..
+        } = input;
         let (index, lang, palette) = (*index, *lang, *palette);
         let (name, place) = describe(item);
         let reasons = item
@@ -136,7 +136,7 @@ impl Component for LeftoverRow {
                 .horizontal_alignment(HorizontalAlignment::Right)
                 .tooltip(&reasons),
             theme::caption(if item.target.is_registry() {
-                lang.t("Registo", "Registry").to_string()
+                lang.registry.to_string()
             } else {
                 lang.size(item.size)
             })
@@ -153,7 +153,7 @@ impl Component for LeftoverRow {
                     .vertical_alignment(VerticalAlignment::Center)
                     .content(theme::icon_button(
                         icon::OPEN,
-                        lang.t("Mostrar no Explorador", "Show in File Explorer"),
+                        lang.show_in_explorer,
                         act(Action::Reveal(index)),
                     ))
                     .into(),
@@ -170,7 +170,7 @@ impl Component for LeftoverRow {
                         GridLength::Pixel(36.0),
                         GridLength::Pixel(34.0),
                         GridLength::STAR,
-                        GridLength::Pixel(84.0),
+                        GridLength::Pixel(104.0),
                         GridLength::Pixel(84.0),
                         GridLength::Pixel(48.0),
                     ])

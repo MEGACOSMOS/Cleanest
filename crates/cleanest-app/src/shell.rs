@@ -1,7 +1,7 @@
 //! The window: its state, and how messages change it.
 
 use crate::flow::{Cleanup, Flow, ItemState, Stage};
-use crate::lang::Lang;
+use crate::lang::{Lang, fill};
 use crate::theme::{self, Palette};
 use crate::widgets::{app_row, leftover_row};
 use crate::work::{self, Feed, Job};
@@ -33,6 +33,8 @@ pub enum Page {
     Startup,
     Cleanup,
     Settings,
+    /// Opens from the settings.
+    Licenses,
 }
 
 impl Page {
@@ -43,13 +45,20 @@ impl Page {
             Self::Startup => "startup",
             Self::Cleanup => "cleanup",
             Self::Settings => "settings",
+            Self::Licenses => "licenses",
         }
     }
 
     fn from_tag(tag: &str) -> Option<Self> {
-        [Self::Apps, Self::Flow, Self::Startup, Self::Cleanup, Self::Settings]
-            .into_iter()
-            .find(|page| page.tag() == tag)
+        [
+            Self::Apps,
+            Self::Flow,
+            Self::Startup,
+            Self::Cleanup,
+            Self::Settings,
+        ]
+        .into_iter()
+        .find(|page| page.tag() == tag)
     }
 }
 
@@ -77,13 +86,13 @@ impl Category {
 
     pub fn label(self, lang: Lang) -> &'static str {
         match self {
-            Self::All => lang.t("Todas", "All"),
-            Self::Programs => lang.t("Programas", "Programs"),
+            Self::All => lang.category_all,
+            Self::Programs => lang.programs,
             Self::Store => "Store",
             Self::Games => "Steam",
-            Self::Packages => lang.t("Pacotes", "Packages"),
-            Self::Unregistered => lang.t("Não registadas", "Unregistered"),
-            Self::Broken => lang.t("Problemas", "Broken"),
+            Self::Packages => lang.packages,
+            Self::Unregistered => lang.unregistered,
+            Self::Broken => lang.broken,
         }
     }
 
@@ -113,10 +122,10 @@ impl Sort {
 
     pub fn label(self, lang: Lang) -> &'static str {
         match self {
-            Self::Name => lang.t("Nome", "Name"),
-            Self::Size => lang.t("Tamanho", "Size"),
-            Self::Date => lang.t("Data de instalação", "Install date"),
-            Self::Publisher => lang.t("Editor", "Publisher"),
+            Self::Name => lang.name_label,
+            Self::Size => lang.size_label,
+            Self::Date => lang.install_date,
+            Self::Publisher => lang.publisher,
         }
     }
 }
@@ -203,6 +212,8 @@ pub enum Message {
     SetParallel(Option<usize>),
     Set(Toggle, bool),
     OpenBackups,
+    Open(Page),
+    OpenLink(&'static str),
 
     NoticeAction,
     DismissNotice,
@@ -257,7 +268,7 @@ impl Component for Shell {
         let settings = Settings::load();
         let mut shell = Self {
             launch: *launch,
-            lang: Lang::resolve(settings.language),
+            lang: Lang::resolve(&settings.language),
             settings,
             palette: Palette::default(),
             elevated: process::is_elevated(),
@@ -283,7 +294,11 @@ impl Component for Shell {
             notice: None,
             notice_open: false,
             enrich: Cancel::new(),
-            resume: if launch.resume { work::take_selection() } else { Vec::new() },
+            resume: if launch.resume {
+                work::take_selection()
+            } else {
+                Vec::new()
+            },
             pulse_timer: None,
             notice_timer: None,
             celebrate_timer: None,
@@ -323,7 +338,7 @@ impl Component for Shell {
                 Page::Startup => self.load_startup(context),
                 Page::Cleanup => self.find_orphans(context),
                 Page::Apps => self.refresh(context),
-                Page::Flow | Page::Settings => {}
+                Page::Flow | Page::Settings | Page::Licenses => {}
             },
             Message::Scanned(apps) => {
                 self.scanning = false;
@@ -383,6 +398,8 @@ impl Component for Shell {
                     self.notice_open = false;
                 } else if self.details_open {
                     self.details_open = false;
+                } else if self.page == Page::Licenses {
+                    self.page = Page::Settings;
                 } else {
                     self.selected.clear();
                 }
@@ -473,10 +490,7 @@ impl Component for Shell {
                     self.set_startup(&id, !enabled);
                     let needs_admin = !self.elevated;
                     let text = if needs_admin {
-                        self.lang.t(
-                            "Esta alteração precisa de permissões de administrador.",
-                            "This change needs administrator rights.",
-                        ).to_string()
+                        self.lang.needs_admin.to_string()
                     } else {
                         error
                     };
@@ -494,13 +508,13 @@ impl Component for Shell {
                 self.save();
             }
             Message::SetLanguage(index) => {
-                use cleanest_core::settings::Language;
-                self.settings.language = match index {
-                    Some(1) => Language::Portuguese,
-                    Some(2) => Language::English,
-                    _ => Language::System,
-                };
-                self.lang = Lang::resolve(self.settings.language);
+                // The first one is that of Windows.
+                let chosen = index
+                    .unwrap_or(0)
+                    .checked_sub(1)
+                    .and_then(|index| Lang::ALL.get(index));
+                self.settings.language = chosen.map_or("system", |lang| lang.tag()).into();
+                self.lang = Lang::resolve(&self.settings.language);
                 self.save();
             }
             Message::SetParallel(index) => {
@@ -513,10 +527,16 @@ impl Component for Shell {
                 _ = std::fs::create_dir_all(&folder);
                 explorer::open(&folder);
             }
+            Message::Open(page) => self.open_page(page, context),
+            Message::OpenLink(url) => explorer::open(url),
 
             Message::NoticeAction => {
                 self.notice_open = false;
-                match self.notice.as_ref().and_then(|notice| notice.action.clone()) {
+                match self
+                    .notice
+                    .as_ref()
+                    .and_then(|notice| notice.action.clone())
+                {
                     Some(NoticeAction::Reveal(path)) => explorer::reveal(&path),
                     Some(NoticeAction::Elevate) => self.elevate(context),
                     None => {}
@@ -534,7 +554,9 @@ impl Component for Shell {
 impl Shell {
     /// Whether something is loading that the page shows placeholders for.
     pub fn is_loading(&self) -> bool {
-        self.scanning || self.orphans_loading || (self.page == Page::Startup && self.startup.is_none())
+        self.scanning
+            || self.orphans_loading
+            || (self.page == Page::Startup && self.startup.is_none())
     }
 
     pub fn window_icon(&self) -> Option<&str> {
@@ -546,7 +568,9 @@ impl Shell {
     }
 
     pub fn selected_apps(&self) -> impl Iterator<Item = &Arc<App>> {
-        self.apps.iter().filter(|app| self.selected.contains(&app.id))
+        self.apps
+            .iter()
+            .filter(|app| self.selected.contains(&app.id))
     }
 
     /// Whether restarting as administrator would avoid prompts for the current uninstallation.
@@ -600,7 +624,8 @@ impl Shell {
             })
             .collect();
         let apps = &self.apps;
-        self.selected.retain(|id| apps.iter().any(|app| app.id == *id));
+        self.selected
+            .retain(|id| apps.iter().any(|app| app.id == *id));
         if let Some(details) = &self.details
             && !apps.iter().any(|app| app.id == details.id)
         {
@@ -653,9 +678,8 @@ impl Shell {
             Sort::Name => {}
             Sort::Size => visible.sort_by_key(|app| std::cmp::Reverse(app.size)),
             Sort::Date => visible.sort_by_key(|app| std::cmp::Reverse(app.installed)),
-            Sort::Publisher => visible.sort_by_cached_key(|app| {
-                (app.publisher.is_empty(), app.publisher.to_lowercase())
-            }),
+            Sort::Publisher => visible
+                .sort_by_cached_key(|app| (app.publisher.is_empty(), app.publisher.to_lowercase())),
         }
         self.visible = Rc::new(visible);
         self.revision += 1;
@@ -721,7 +745,10 @@ impl Shell {
                 }
             }
             Feed::Cleaned(report) => {
-                let in_flow = self.flow.as_ref().is_some_and(|flow| flow.cleanup.cleaning.is_some());
+                let in_flow = self
+                    .flow
+                    .as_ref()
+                    .is_some_and(|flow| flow.cleanup.cleaning.is_some());
                 if in_flow {
                     if let Some(flow) = &mut self.flow {
                         flow.cleanup.retain_failed(&report);
@@ -744,20 +771,21 @@ impl Shell {
         let lang = self.lang;
         let removed = format!(
             "{} · {}",
-            lang.count(report.removed, ["item removido", "itens removidos"], ["item removed", "items removed"]),
+            lang.count(lang.items_removed, report.removed),
             lang.size(report.freed)
         );
         if report.failed.is_empty() {
             let action = report.backup.clone().map(NoticeAction::Reveal);
             self.notify(InfoBarSeverity::Success, removed, action, context);
         } else {
-            let failed = lang.count(
-                report.failed.len(),
-                ["item não foi removido", "itens não foram removidos"],
-                ["item was not removed", "items were not removed"],
-            );
+            let failed = lang.count(lang.items_not_removed, report.failed.len());
             let action = (!self.elevated).then_some(NoticeAction::Elevate);
-            self.notify(InfoBarSeverity::Warning, format!("{removed}. {failed}."), action, context);
+            self.notify(
+                InfoBarSeverity::Warning,
+                format!("{removed}. {failed}."),
+                action,
+                context,
+            );
         }
     }
 
@@ -869,7 +897,12 @@ impl Shell {
             .flow
             .as_ref()
             .filter(|flow| flow.stage == Stage::Review)
-            .map(|flow| flow.apps.iter().map(|app| app.id.clone()).collect::<Vec<_>>())
+            .map(|flow| {
+                flow.apps
+                    .iter()
+                    .map(|app| app.id.clone())
+                    .collect::<Vec<_>>()
+            })
             .unwrap_or_default();
         let args = if ids.is_empty() || work::save_selection(&ids).is_err() {
             ""
@@ -897,7 +930,11 @@ impl Shell {
         self.animate_loading(context);
         let demo = self.launch.demo;
         _ = context.spawn_background(move |_| {
-            Message::StartupLoaded(if demo { demo::startup() } else { startup::scan() })
+            Message::StartupLoaded(if demo {
+                demo::startup()
+            } else {
+                startup::scan()
+            })
         });
     }
 
@@ -964,11 +1001,7 @@ impl Shell {
         };
         match std::fs::write(&file, text) {
             Ok(()) => {
-                let text = format!(
-                    "{} {}",
-                    self.lang.t("Lista guardada em", "List saved to"),
-                    file.display()
-                );
+                let text = fill(self.lang.list_saved, [file.display()]);
                 let action = Some(NoticeAction::Reveal(file));
                 self.notify(InfoBarSeverity::Success, text, action, context);
             }
@@ -1017,7 +1050,11 @@ impl Shell {
         action: Option<NoticeAction>,
         context: &ComponentContext<Self>,
     ) {
-        self.notice = Some(Notice { severity, text, action });
+        self.notice = Some(Notice {
+            severity,
+            text,
+            action,
+        });
         self.notice_open = true;
         self.notice_timer =
             Some(context.set_timeout(Duration::from_secs(8), Message::DismissNotice));

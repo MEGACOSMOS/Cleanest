@@ -2,7 +2,7 @@
 
 use super::Context;
 use crate::flow::{Flow, ItemState, Method, Stage};
-use crate::lang::Lang;
+use crate::lang::{Lang, fill};
 use crate::shell::{Message, Shell, Toggle};
 use crate::theme::{self, icon};
 use crate::widgets::app_row::app_icon;
@@ -23,7 +23,10 @@ pub fn page(shell: &Shell, context: &Context) -> View {
     };
     Grid::new()
         .rows([GridLength::Auto, GridLength::STAR])
-        .children((steps(shell, flow), theme::animated(key, content).grid_row(1)))
+        .children((
+            steps(shell, flow),
+            theme::animated(key, content).grid_row(1),
+        ))
         .into()
 }
 
@@ -31,10 +34,10 @@ pub fn page(shell: &Shell, context: &Context) -> View {
 fn steps(shell: &Shell, flow: &Flow) -> StackPanel {
     let lang = shell.lang;
     let labels = [
-        (Stage::Review, lang.t("Rever", "Review")),
-        (Stage::Running, lang.t("Desinstalar", "Uninstall")),
-        (Stage::Leftovers, lang.t("Restos", "Leftovers")),
-        (Stage::Done, lang.t("Concluído", "Done")),
+        (Stage::Review, lang.step_review),
+        (Stage::Running, lang.uninstall),
+        (Stage::Leftovers, lang.step_leftovers),
+        (Stage::Done, lang.step_done),
     ];
     let mut children = Vec::<View>::new();
     for (index, (stage, label)) in labels.into_iter().enumerate() {
@@ -92,7 +95,11 @@ fn steps(shell: &Shell, flow: &Flow) -> StackPanel {
                     )),
                     TextBlock::new()
                         .text(label)
-                        .font_weight(if current { FontWeight::SEMI_BOLD } else { FontWeight::NORMAL })
+                        .font_weight(if current {
+                            FontWeight::SEMI_BOLD
+                        } else {
+                            FontWeight::NORMAL
+                        })
                         .opacity(if current || past { 1.0 } else { 0.6 })
                         .vertical_alignment(VerticalAlignment::Center),
                 ))
@@ -182,11 +189,18 @@ fn review(shell: &Shell, flow: &Flow, context: &Context) -> View {
         .iter()
         .map(|app| Method::of(app, flow.quiet))
         .collect::<Vec<_>>();
-    let windows = methods.iter().filter(|method| **method == Method::Window).count();
+    let windows = methods
+        .iter()
+        .filter(|method| **method == Method::Window)
+        .count();
 
     let mut children = Vec::new();
     if shell.should_elevate() {
-        let count = flow.apps.iter().filter(|app| app.needs_admin() && !app.broken).count();
+        let count = flow
+            .apps
+            .iter()
+            .filter(|app| app.needs_admin() && !app.broken)
+            .count();
         children.push(keyed(
             "elevate",
             theme::card()
@@ -200,40 +214,27 @@ fn review(shell: &Shell, flow: &Flow, context: &Context) -> View {
                                 .foreground(ThemeBrush::AccentText)
                                 .vertical_alignment(VerticalAlignment::Center),
                             StackPanel::new().grid_column(1).spacing(1.0).children((
-                                theme::strong(lang.t(
-                                    "Um só pedido de permissão",
-                                    "A single permission prompt",
-                                )),
-                                theme::body(format!(
-                                    "{} {}",
-                                    lang.apps(count),
-                                    lang.t(
-                                        "para todos os utilizadores. Reinicia como administrador para o Windows perguntar uma vez, e não por cada uma.",
-                                        "for all users. Restart as administrator so that Windows asks once, not for each one.",
-                                    )
-                                ))
-                                .font_size(12.0)
-                                .opacity(0.68),
+                                theme::strong(lang.elevate_title),
+                                theme::body(lang.count(lang.elevate_text, count))
+                                    .font_size(12.0)
+                                    .opacity(0.68),
                             )),
                             Button::new()
                                 .grid_column(2)
                                 .automation_id("elevate")
                                 .vertical_alignment(VerticalAlignment::Center)
                                 .on_click(context.callback(|()| Message::Elevate))
-                                .content(lang.t(
-                                    "Reiniciar como administrador",
-                                    "Restart as administrator",
-                                )),
+                                .content(lang.restart_as_admin),
                         )),
                 ),
         ));
     }
     children.extend(flow.apps.iter().zip(&methods).map(|(app, method)| {
         let (text, color) = match method {
-            Method::Silent => (lang.t("Silencioso", "Silent"), palette.success()),
-            Method::Window => (lang.t("Abre um assistente", "Opens a wizard"), palette.caution()),
-            Method::Recycle => (lang.t("Vai para a Reciclagem", "Goes to the Recycle Bin"), palette.neutral()),
-            Method::LeftoversOnly => (lang.t("Só restos", "Leftovers only"), palette.neutral()),
+            Method::Silent => (lang.method_silent, palette.success()),
+            Method::Window => (lang.method_window, palette.caution()),
+            Method::Recycle => (lang.method_recycle, palette.neutral()),
+            Method::LeftoversOnly => (lang.method_leftovers, palette.neutral()),
         };
         keyed(
             app.id.as_str(),
@@ -249,52 +250,53 @@ fn review(shell: &Shell, flow: &Flow, context: &Context) -> View {
     }));
 
     let title = match flow.apps.as_slice() {
-        [app] => format!("{} {}?", lang.t("Desinstalar", "Uninstall"), app.name),
-        apps => format!("{} {}?", lang.t("Desinstalar", "Uninstall"), lang.apps(apps.len())),
+        [app] => fill(lang.uninstall_named, [&app.name]),
+        apps => lang.count(lang.uninstall_apps, apps.len()),
     };
     let text = match windows {
-        0 => lang.t("Nenhuma janela vai abrir.", "No window will open.").to_string(),
-        count => lang.count(
-            count,
-            ["aplicação vai abrir o seu assistente.", "aplicações vão abrir o seu assistente, uma de cada vez."],
-            ["app will open its wizard.", "apps will open their wizards, one at a time."],
-        ),
+        0 => lang.no_window.to_string(),
+        count => lang.count(lang.open_wizard, count),
     };
-    let options = theme::row(20.0).children((
-        CheckBox::new()
-            .is_checked(flow.quiet)
-            .on_is_checked_changed(
-                context.callback(|on: Option<bool>| Message::FlowQuiet(on == Some(true))),
-            )
-            .content(lang.t("Modo silencioso", "Silent mode")),
-        CheckBox::new()
-            .is_checked(shell.settings.restore_point && shell.elevated)
-            .is_enabled(shell.elevated)
-            .on_is_checked_changed(context.callback(|on: Option<bool>| {
-                Message::Set(Toggle::RestorePoint, on == Some(true))
-            }))
-            .content(lang.t("Ponto de restauro", "Restore point")),
-    ));
+    let options =
+        theme::row(20.0).children((
+            CheckBox::new()
+                .is_checked(flow.quiet)
+                .on_is_checked_changed(
+                    context.callback(|on: Option<bool>| Message::FlowQuiet(on == Some(true))),
+                )
+                .content(lang.silent_mode),
+            CheckBox::new()
+                .is_checked(shell.settings.restore_point && shell.elevated)
+                .is_enabled(shell.elevated)
+                .on_is_checked_changed(context.callback(|on: Option<bool>| {
+                    Message::Set(Toggle::RestorePoint, on == Some(true))
+                }))
+                .content(lang.restore_point),
+        ));
     Grid::new()
         .rows([GridLength::Auto, GridLength::STAR, GridLength::Auto])
         .children((
-            heading(title, if size > 0 { format!("{} · {text}", lang.size(size)) } else { text }),
+            heading(
+                title,
+                if size > 0 {
+                    format!("{} · {text}", lang.size(size))
+                } else {
+                    text
+                },
+            ),
             cards(children),
             footer(
                 options,
                 vec![
                     Button::new()
                         .on_click(context.callback(|()| Message::Finish))
-                        .content(lang.t("Cancelar", "Cancel"))
+                        .content(lang.cancel)
                         .into(),
                     Button::new()
                         .style(ButtonStyle::Accent)
                         .automation_id("start")
                         .on_click(context.callback(|()| Message::Start))
-                        .content(theme::icon_label(
-                            icon::DELETE,
-                            lang.t("Desinstalar", "Uninstall"),
-                        ))
+                        .content(theme::icon_label(icon::DELETE, lang.uninstall))
                         .into(),
                 ],
             ),
@@ -304,19 +306,15 @@ fn review(shell: &Shell, flow: &Flow, context: &Context) -> View {
 
 fn outcome_text(outcome: &Outcome, lang: Lang) -> String {
     match outcome {
-        Outcome::Removed => lang.t("Removida", "Removed").into(),
-        Outcome::RestartNeeded => lang
-            .t("Removida, falta reiniciar", "Removed, restart needed")
-            .into(),
-        Outcome::NoUninstaller => lang
-            .t("Sem desinstalador, só restos", "No uninstaller, leftovers only")
-            .into(),
-        Outcome::StillInstalled => lang
-            .t("O desinstalador terminou sem a remover", "Its uninstaller ended without removing it")
-            .into(),
-        Outcome::Cancelled => lang.t("Cancelada", "Cancelled").into(),
-        Outcome::Skipped => lang.t("Ignorada", "Skipped").into(),
-        Outcome::Failed(error) => format!("{}: {error}", lang.t("Falhou", "Failed")),
+        Outcome::Removed => lang.outcome_removed.into(),
+        Outcome::RestartNeeded => lang.outcome_restart.into(),
+        Outcome::NoUninstaller => lang.outcome_no_uninstaller.into(),
+        Outcome::StillInstalled => lang.outcome_still_installed.into(),
+        Outcome::Cancelled => lang.outcome_cancelled.into(),
+        Outcome::Skipped => lang.outcome_skipped.into(),
+        Outcome::Failed(error) => fill(lang.outcome_failed, [error]),
+        Outcome::FailedWithCode(code) => fill(lang.outcome_failed_code, [code]),
+        Outcome::Protected => fill(lang.outcome_failed, [lang.protected]),
     }
 }
 
@@ -333,21 +331,21 @@ fn running(shell: &Shell, flow: &Flow, context: &Context) -> View {
         .map(|(index, (app, state))| {
             let (detail, end): (String, Vec<View>) = match state {
                 ItemState::Waiting => (
-                    lang.t("Em espera", "Waiting").into(),
+                    lang.waiting.into(),
                     vec![theme::glyph(icon::CLOCK, 16.0).opacity(0.5).into()],
                 ),
                 ItemState::Running => (
                     if Method::of(app, flow.quiet) == Method::Window {
-                        lang.t("Segue o assistente que abriu", "Follow the wizard that opened")
+                        lang.follow_wizard
                     } else {
-                        lang.t("A desinstalar…", "Uninstalling…")
+                        lang.uninstalling
                     }
                     .into(),
                     vec![
                         Button::new()
                             .style(ButtonStyle::Subtle)
                             .on_click(context.callback(move |()| Message::Skip(index)))
-                            .content(theme::icon_label(icon::SKIP, lang.t("Saltar", "Skip")))
+                            .content(theme::icon_label(icon::SKIP, lang.skip))
                             .into(),
                         ProgressRing::new()
                             .width(20.0)
@@ -359,7 +357,9 @@ fn running(shell: &Shell, flow: &Flow, context: &Context) -> View {
                 ItemState::Finished(outcome) => {
                     let (code, color) = match outcome {
                         outcome if outcome.is_gone() => (icon::CHECK, palette.success()),
-                        Outcome::Failed(_) => (icon::ERROR, palette.critical()),
+                        Outcome::Failed(_) | Outcome::FailedWithCode(_) => {
+                            (icon::ERROR, palette.critical())
+                        }
                         _ => (icon::WARNING, palette.caution()),
                     };
                     (
@@ -372,24 +372,14 @@ fn running(shell: &Shell, flow: &Flow, context: &Context) -> View {
         })
         .collect();
     let (title, text) = if flow.preparing {
-        (
-            lang.t("A preparar…", "Preparing…"),
-            lang.t("A criar um ponto de restauro.", "Creating a restore point.").to_string(),
-        )
+        (lang.preparing, lang.creating_restore_point.to_string())
     } else if flow.searching {
         (
-            lang.t("À procura de restos…", "Looking for leftovers…"),
-            lang.t(
-                "A ver o que os desinstaladores deixaram para trás.",
-                "Checking what the uninstallers left behind.",
-            )
-            .to_string(),
+            lang.looking_for_leftovers,
+            lang.checking_leftovers.to_string(),
         )
     } else {
-        (
-            lang.t("A desinstalar…", "Uninstalling…"),
-            format!("{finished} {} {total}", lang.t("de", "of")),
-        )
+        (lang.uninstalling, fill(lang.progress, [finished, total]))
     };
     let stopping = flow.control.cancel.is_cancelled();
     Grid::new()
@@ -405,19 +395,12 @@ fn running(shell: &Shell, flow: &Flow, context: &Context) -> View {
             )),
             cards(children),
             footer(
-                theme::caption(lang.t(
-                    "Podes continuar a usar o resto da aplicação entretanto.",
-                    "You can keep using the rest of the app meanwhile.",
-                )),
+                theme::caption(lang.keep_using),
                 vec![
                     Button::new()
                         .is_enabled(!stopping && !flow.searching)
                         .on_click(context.callback(|()| Message::Stop))
-                        .content(if stopping {
-                            lang.t("A parar…", "Stopping…")
-                        } else {
-                            lang.t("Parar", "Stop")
-                        })
+                        .content(if stopping { lang.stopping } else { lang.stop })
                         .into(),
                 ],
             ),
@@ -430,17 +413,11 @@ fn leftovers(shell: &Shell, flow: &Flow, context: &Context) -> View {
     let ignore = Button::new()
         .is_enabled(flow.cleanup.cleaning.is_none())
         .on_click(context.callback(|()| Message::Ignore))
-        .content(lang.t("Deixar ficar", "Keep them"));
+        .content(lang.keep_them);
     Grid::new()
         .rows([GridLength::Auto, GridLength::STAR])
         .children((
-            heading(
-                lang.t("Ficaram alguns restos", "Some leftovers remain"),
-                lang.t(
-                    "Os seguros já estão selecionados. Confirma os outros antes de os limpar.",
-                    "The safe ones are already selected. Check the others before cleaning them.",
-                ),
-            ),
+            heading(lang.leftovers_title, lang.leftovers_text),
             Border::new().grid_row(1).content(super::cleanup::list(
                 shell,
                 &flow.cleanup,
@@ -459,9 +436,9 @@ fn done(shell: &Shell, flow: &Flow, context: &Context) -> View {
     let shown = flow.celebrated;
     let recycle = shell.settings.recycle;
     let (code, color, title) = if removed > 0 {
-        (icon::CHECK, palette.success(), lang.t("Tudo pronto", "All done"))
+        (icon::CHECK, palette.success(), lang.all_done)
     } else {
-        (icon::INFO, palette.neutral(), lang.t("Nada foi removido", "Nothing was removed"))
+        (icon::INFO, palette.neutral(), lang.nothing_removed)
     };
 
     let fact = |value: String, label: &str| -> View {
@@ -499,18 +476,9 @@ fn done(shell: &Shell, flow: &Flow, context: &Context) -> View {
                 .horizontal_alignment(HorizontalAlignment::Center)
                 .margin(Thickness::new(0.0, 8.0, 0.0, 12.0))
                 .children(vec![
-                    fact(
-                        removed.to_string(),
-                        lang.t(
-                            if removed == 1 { "aplicação removida" } else { "aplicações removidas" },
-                            if removed == 1 { "app removed" } else { "apps removed" },
-                        ),
-                    ),
-                    fact(
-                        flow.report.removed.to_string(),
-                        lang.t("restos limpos", "leftovers cleaned"),
-                    ),
-                    fact(lang.size(flow.freed(recycle)), lang.t("libertados", "freed")),
+                    fact(removed.to_string(), &lang.count(lang.apps_removed, removed)),
+                    fact(flow.report.removed.to_string(), lang.leftovers_cleaned),
+                    fact(lang.size(flow.freed(recycle)), lang.freed),
                 ]),
         ),
     ];
@@ -524,16 +492,13 @@ fn done(shell: &Shell, flow: &Flow, context: &Context) -> View {
                     .children((
                         theme::glyph(icon::RESTART, 20.0)
                             .vertical_alignment(VerticalAlignment::Center),
-                        theme::body(lang.t(
-                            "Alguns ficheiros só desaparecem depois de reiniciares o PC.",
-                            "Some files only go away after you restart the PC.",
-                        ))
-                        .grid_column(1)
-                        .vertical_alignment(VerticalAlignment::Center),
+                        theme::body(lang.restart_text)
+                            .grid_column(1)
+                            .vertical_alignment(VerticalAlignment::Center),
                         Button::new()
                             .grid_column(2)
                             .on_click(context.callback(|()| Message::RestartWindows))
-                            .content(lang.t("Reiniciar agora", "Restart now")),
+                            .content(lang.restart_now),
                     )),
             ),
         ));
@@ -569,7 +534,7 @@ fn done(shell: &Shell, flow: &Flow, context: &Context) -> View {
         actions.push(
             Button::new()
                 .on_click(context.callback(|()| Message::Retry))
-                .content(lang.t("Tentar de novo com assistente", "Try again with its wizard"))
+                .content(lang.retry)
                 .into(),
         );
     }
@@ -578,35 +543,28 @@ fn done(shell: &Shell, flow: &Flow, context: &Context) -> View {
             .style(ButtonStyle::Accent)
             .automation_id("finish")
             .on_click(context.callback(|()| Message::Finish))
-            .content(lang.t("Voltar às aplicações", "Back to apps"))
+            .content(lang.back_to_apps)
             .into(),
     );
     let mut notes = Vec::<View>::new();
     let recycled = flow.recycled(recycle);
     if recycled > 0 {
-        notes.push(
-            theme::caption(format!(
-                "{} {}",
-                lang.size(recycled),
-                lang.t(
-                    "continuam na Reciclagem até a esvaziares.",
-                    "stay in the Recycle Bin until you empty it.",
-                )
-            ))
-            .into(),
-        );
+        notes.push(theme::caption(fill(lang.in_recycle_bin, [lang.size(recycled)])).into());
     }
     if flow.report.backup.is_some() {
         notes.push(
-            theme::caption(lang.t(
-                "O que saiu do registo está guardado em Definições › Cópias do registo.",
-                "What left the registry is kept in Settings › Registry backups.",
+            theme::caption(fill(
+                lang.backup_kept,
+                [format!("{} › {}", lang.settings, lang.backups)],
             ))
             .into(),
         );
     }
     Grid::new()
         .rows([GridLength::Auto, GridLength::STAR, GridLength::Auto])
-        .children((cards(children), footer(StackPanel::new().spacing(2.0).children(notes), actions)))
+        .children((
+            cards(children),
+            footer(StackPanel::new().spacing(2.0).children(notes), actions),
+        ))
         .into()
 }

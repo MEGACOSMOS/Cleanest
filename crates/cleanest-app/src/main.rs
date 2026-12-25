@@ -45,11 +45,8 @@ fn restarts_elevated(launch: Launch) -> bool {
 /// The only message box in the program: without the runtime there is no window to use instead.
 fn runtime_missing(error: &str) {
     const DOWNLOAD: &str = "https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads";
-    let lang = Lang::resolve(Settings::load().language);
-    let text = lang.t(
-        "O Cleanest precisa do Windows App Runtime 2.6 ou mais recente, da Microsoft. Abrir a página de transferência?",
-        "Cleanest needs Microsoft's Windows App Runtime 2.6 or later. Open the download page?",
-    );
+    let lang = Lang::resolve(&Settings::load().language);
+    let text = lang.runtime_missing;
     if explorer::ask("Cleanest", &format!("{text}\n\n{error}")) {
         explorer::open(DOWNLOAD);
     }

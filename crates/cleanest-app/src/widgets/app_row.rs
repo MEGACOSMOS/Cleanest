@@ -44,12 +44,12 @@ pub fn app_icon(image: Option<&EncodedImage>, size: f64) -> View {
 
 pub fn source_label(source: Source, lang: Lang) -> &'static str {
     match source {
-        Source::Desktop => lang.t("Programa", "Program"),
+        Source::Desktop => lang.program,
         Source::Store => "Microsoft Store",
         Source::Steam => "Steam",
         Source::Scoop => "Scoop",
         Source::Chocolatey => "Chocolatey",
-        Source::Portable => lang.t("Não registada", "Unregistered"),
+        Source::Portable => lang.unregistered_app,
     }
 }
 
@@ -73,7 +73,7 @@ impl Component for AppRow {
 
         let mut heading = vec![theme::strong(&app.name).into()];
         if app.broken {
-            let text = lang.t("Sem desinstalador", "No uninstaller");
+            let text = lang.no_uninstaller;
             heading.push(theme::badge(text, palette.caution(), palette).into());
         } else if app.source != Source::Desktop {
             let text = source_label(app.source, lang);
@@ -85,7 +85,9 @@ impl Component for AppRow {
             (true, false) => app.version.clone(),
             (true, true) => source_label(app.source, lang).to_string(),
         };
-        let size = app.size.map_or_else(|| "–".to_string(), |size| lang.size(size));
+        let size = app
+            .size
+            .map_or_else(|| "–".to_string(), |size| lang.size(size));
         let toggle = act(Action::Toggle);
 
         let content = Grid::new()
@@ -117,9 +119,13 @@ impl Component for AppRow {
                     .spacing(1.0)
                     .vertical_alignment(VerticalAlignment::Center)
                     .children((theme::row(8.0).children(heading), theme::caption(details))),
-                theme::caption(app.installed.map(|date| lang.date(date)).unwrap_or_default())
-                    .grid_column(3)
-                    .vertical_alignment(VerticalAlignment::Center),
+                theme::caption(
+                    app.installed
+                        .map(|date| lang.format_date(date))
+                        .unwrap_or_default(),
+                )
+                .grid_column(3)
+                .vertical_alignment(VerticalAlignment::Center),
                 StackPanel::new()
                     .grid_column(4)
                     .spacing(5.0)
@@ -147,15 +153,15 @@ impl Component for AppRow {
 
         let mut menu = Vec::new();
         if !app.protected {
-            menu.push(MenuItem::item("uninstall", lang.t("Desinstalar", "Uninstall")));
+            menu.push(MenuItem::item("uninstall", lang.uninstall));
             menu.push(MenuItem::separator("line"));
         }
-        menu.push(MenuItem::item("details", lang.t("Detalhes", "Details")));
+        menu.push(MenuItem::item("details", lang.details));
         if app.location.is_some() {
-            menu.push(MenuItem::item("reveal", lang.t("Abrir localização", "Open location")));
+            menu.push(MenuItem::item("reveal", lang.open_location));
         }
         if app.website.is_some() {
-            menu.push(MenuItem::item("website", lang.t("Abrir site", "Open website")));
+            menu.push(MenuItem::item("website", lang.open_website));
         }
         let on_action = input.on_action.clone();
         let id = app.id.clone();

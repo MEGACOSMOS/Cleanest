@@ -51,10 +51,12 @@ BEGIN
   BEGIN
     BLOCK "040904b0"
     BEGIN
+      VALUE "CompanyName", "MEGACOSMOS"
       VALUE "FileDescription", "Cleanest"
       VALUE "FileVersion", "{version}"
       VALUE "ProductName", "Cleanest"
       VALUE "ProductVersion", "{version}"
+      VALUE "LegalCopyright", "Apache License 2.0"
       VALUE "OriginalFilename", "cleanest.exe"
     END
   END
@@ -69,9 +71,17 @@ END
 
     // Relative paths keep both compilers happy with accents in the project folder.
     let (tool, args, output) = if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
-        ("rc.exe", ["/nologo", "/fo", "cleanest.res", "cleanest.rc"], "cleanest.res")
+        (
+            "rc.exe",
+            ["/nologo", "/fo", "cleanest.res", "cleanest.rc"],
+            "cleanest.res",
+        )
     } else {
-        ("windres", ["-O", "coff", "cleanest.rc", "cleanest.o"], "cleanest.o")
+        (
+            "windres",
+            ["-O", "coff", "cleanest.rc", "cleanest.o"],
+            "cleanest.o",
+        )
     };
     match Command::new(tool).args(args).current_dir(&out).status() {
         Ok(status) if status.success() => {

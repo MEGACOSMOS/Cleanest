@@ -1,77 +1,104 @@
-<img src="assets/cleanest.png" width="88" alt="">
+<div align="center">
+
+<img src="assets/cleanest.png" width="96" alt="">
 
 # Cleanest
 
-Desinstalador em massa para Windows 11, escrito em Rust com WinUI 3. É um fork do
-[Bulk Crap Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller) (BCU), reescrito de
-raiz: o histórico até à reescrita é do BCU, e o código e o desenho atuais são novos.
+**A bulk uninstaller for Windows 11 that finishes the job.**
 
-![Lista de aplicações](docs/aplicacoes.png)
+Pick the apps, press Uninstall once, and Cleanest removes them, finds what they left behind and cleans it.
 
-## O que muda em relação ao BCU
+[**Download Cleanest.exe**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [All releases](https://github.com/MEGACOSMOS/Cleanest/releases)
 
-- **Uma janela, sem pop-ups.** Confirmar, acompanhar, rever restos e ver o resultado são etapas da
-  mesma página. Os avisos deslizam em baixo e desaparecem sozinhos.
-- **Um só pedido de permissão.** A app abre como administrador, por isso o Windows pergunta uma vez
-  e não por cada aplicação. Recusar não a impede de abrir, e há um interruptor nas Definições.
-- **Desinstalações silenciosas primeiro**, em paralelo quando é seguro. Alguns desinstaladores não
-  têm modo silencioso, nem como administrador. Esses ficam para o fim, um de cada vez.
-- **Restos com grau de confiança.** Só os seguros vêm selecionados. Os ficheiros vão para a
-  Reciclagem e o registo é exportado para `.reg` antes de ser alterado.
+![The app list with three apps selected](docs/apps.png)
 
-A app só abre janelas do sistema em três casos: o pedido de administrador do Windows, o aviso do
-Windows quando algo não cabe na Reciclagem, e a falta do Windows App Runtime.
+</div>
 
-## O que encontra
+## Features
 
-Programas do registo (32 e 64 bits, por utilizador e por máquina), Microsoft Store, Steam, Scoop,
-Chocolatey e programas não registados nas pastas habituais. Também gere o que arranca com o Windows
-(registo, pastas de arranque, tarefas e serviços) e procura pastas abandonadas e atalhos partidos.
+- **Many apps at once.** Silent uninstallers run first and in parallel when that is safe. Those that
+  can only show a wizard are left for the end, one at a time.
+- **One window.** Reviewing, following, checking leftovers and seeing the result are steps of the
+  same page, not a pile of pop-ups.
+- **One permission prompt.** Cleanest opens as administrator, so Windows asks once instead of once
+  per app. If you decline it still opens, and you can turn this off in Settings.
+- **Careful with leftovers.** Each folder, shortcut and registry key gets a confidence level, and
+  only the safe ones come selected. Files go to the Recycle Bin and registry keys are exported to a
+  `.reg` file before they are removed.
+- **Finds more than Settings does.** Programs in the registry, Microsoft Store, Steam, Scoop,
+  Chocolatey, and programs that Windows does not know about.
+- **Startup and cleanup.** Turn off what starts with Windows, and find abandoned folders, broken
+  shortcuts and entries of apps that no longer exist.
+- **Made for Windows 11.** Native WinUI 3, light and dark, with smooth animations.
 
-## Instalar
+| | |
+| --- | --- |
+| ![Leftovers, each with a confidence level](docs/leftovers.png) | ![The result: apps removed, leftovers cleaned and space freed](docs/done.png) |
+| ![Details of an app, in the light theme](docs/details.png) | ![Programs that start with Windows](docs/startup.png) |
 
-Precisa do Windows 11 x64 e do
-[Windows App Runtime 2.6 ou mais recente](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads).
-Descarrega o zip da [versão mais recente](https://github.com/MEGACOSMOS/Cleanest/releases/latest),
-extrai-o e abre `cleanest.exe`. O executável não está assinado, por isso o Windows pode avisar na
-primeira vez.
+## Languages
 
-Quem compila pode usar `scripts\install.ps1`, que instala para o utilizador atual, sem
-administrador, com atalho no menu Iniciar. Remove-se em Definições › Aplicações instaladas; as
-definições e as cópias do registo ficam guardadas.
+English, Deutsch, Español, Français, Italiano, Nederlands, Polski, Português (Brasil), Português
+(Portugal), Русский, 日本語 and 简体中文. Cleanest follows the language of Windows, and you can choose
+another in Settings.
 
-## Compilar
+Found a sentence that sounds wrong? Each language is one file in
+[`crates/cleanest-app/src/lang`](crates/cleanest-app/src/lang), and corrections are welcome.
+
+## Install
+
+1. You need Windows 11 (x64) with the
+   [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 or
+   later.
+2. Download [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe)
+   and open it. It is a single file, with no installer.
+
+The zip in each [release](https://github.com/MEGACOSMOS/Cleanest/releases) also has the command line
+tool.
+
+Releases are signed with the project's own certificate. Windows does not know it, so it may warn you
+the first time. To check that a download is the original, compare its certificate:
 
 ```powershell
-scripts\build.ps1          # versão final em dist\
-scripts\build.ps1 -Demo    # abre com dados fictícios, sem mexer no PC
-scripts\build.ps1 -Test    # testes e clippy
-scripts\build.ps1 -Package # versão final num zip, com as licenças de terceiros
+(Get-AuthenticodeSignature Cleanest.exe).SignerCertificate.Thumbprint
+# 91B4C3329FFE50BDED7DC2971FECC048641336D4
 ```
 
-Compila com Rust `x86_64-pc-windows-gnullvm` e [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw)
-em `~\.toolchains`. O `build.rs` também prevê o alvo MSVC, que ainda não foi testado.
-
-## Linha de comandos
+## Command line
 
 ```powershell
 cleanest-cli list --json
-cleanest-cli uninstall "Nome da app"          # só mostra o que faria
-cleanest-cli uninstall "Nome da app" --clean --yes
+cleanest-cli uninstall "App name"                 # only shows what it would do
+cleanest-cli uninstall "App name" --clean --yes   # uninstalls and cleans the safe leftovers
 cleanest-cli leftovers
 cleanest-cli startup
 ```
 
-## Estrutura
+## Build
 
-| Pacote | Função |
+You need Rust with the `x86_64-pc-windows-gnullvm` target and
+[LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw) in `~\.toolchains`.
+
+```powershell
+scripts\build.ps1            # release build in dist\
+scripts\build.ps1 -Demo      # opens with made-up data, without touching the PC
+scripts\build.ps1 -Test      # tests and clippy
+scripts\build.ps1 -Package   # signed release files, after scripts\sign.ps1 -Create
+scripts\install.ps1          # installs the build for the current user
+```
+
+| Crate | What it does |
 | --- | --- |
-| `crates/cleanest-core` | Motor: descobrir, desinstalar, procurar e remover restos. Sem interface. |
-| `crates/cleanest-app` | Interface WinUI 3 (`windows-reactor`). O estado está em `shell.rs`, as páginas em `pages/`. |
-| `crates/cleanest-cli` | Linha de comandos sobre o mesmo motor. |
+| [`cleanest-core`](crates/cleanest-core) | The engine: finds and uninstalls apps, finds and removes leftovers. No interface. |
+| [`cleanest-app`](crates/cleanest-app) | The WinUI 3 interface, with [`windows-reactor`](https://crates.io/crates/windows-reactor). |
+| [`cleanest-cli`](crates/cleanest-cli) | The command line, on the same engine. |
 
-As definições e as cópias do registo ficam em `%LOCALAPPDATA%\Cleanest`.
+Settings and registry backups are kept in `%LOCALAPPDATA%\Cleanest`.
 
-## Licença
+## License
 
-[Apache 2.0](LICENSE). Ver também [NOTICE](NOTICE).
+[Apache License 2.0](LICENSE). The licenses of the components in the app are in
+[THIRD-PARTY.txt](THIRD-PARTY.txt), and in the app under Settings › Licenses.
+
+Cleanest is a fork of [Bulk Crap Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller)
+by Marcin Szeniak, rewritten from scratch in Rust.

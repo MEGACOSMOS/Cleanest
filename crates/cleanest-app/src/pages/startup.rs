@@ -1,4 +1,5 @@
 use super::{Context, header, placeholders};
+use crate::lang::fill;
 use crate::shell::{Message, Shell};
 use crate::theme::{self, icon};
 use crate::widgets::startup_row::{Input, StartupRow};
@@ -22,19 +23,13 @@ pub fn page(shell: &Shell, context: &Context) -> View {
         .collect::<Vec<_>>();
     let enabled = entries.iter().filter(|entry| entry.enabled).count();
     let summary = if shell.startup.is_none() {
-        lang.t("A ler programas de arranque…", "Reading startup programs…").to_string()
+        lang.reading_startup.to_string()
     } else {
-        format!(
-            "{} {} {} {}",
-            enabled,
-            lang.t("de", "of"),
-            entries.len(),
-            lang.t("arrancam com o Windows", "start with Windows")
-        )
+        fill(lang.startup_summary, [enabled, entries.len()])
     };
     let refresh = theme::icon_button(
         icon::REFRESH,
-        lang.t("Atualizar", "Refresh"),
+        lang.refresh,
         context.callback(|()| Message::Refresh),
     );
 
@@ -43,17 +38,13 @@ pub fn page(shell: &Shell, context: &Context) -> View {
     } else if entries.is_empty() {
         theme::animated(
             "empty",
-            theme::empty(
-                icon::POWER,
-                lang.t("Nada encontrado", "Nothing found"),
-                lang.t(
-                    "Nenhum programa de arranque corresponde à pesquisa.",
-                    "No startup program matches the search.",
-                ),
-            ),
+            theme::empty(icon::POWER, lang.nothing_found, lang.no_startup_match),
         )
     } else {
-        let keys = entries.iter().map(|entry| entry.id.clone()).collect::<Vec<_>>();
+        let keys = entries
+            .iter()
+            .map(|entry| entry.id.clone())
+            .collect::<Vec<_>>();
         let mut hasher = DefaultHasher::new();
         keys.hash(&mut hasher);
         let revision = hasher.finish();
@@ -77,7 +68,7 @@ pub fn page(shell: &Shell, context: &Context) -> View {
     Grid::new()
         .rows([GridLength::Auto, GridLength::STAR])
         .children((
-            header(lang.t("Arranque", "Startup"), summary, vec![refresh]),
+            header(lang.startup, summary, vec![refresh]),
             content.grid_row(1),
         ))
         .into()

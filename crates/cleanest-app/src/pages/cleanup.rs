@@ -10,17 +10,13 @@ pub fn page(shell: &Shell, context: &Context) -> View {
     let lang = shell.lang;
     let loading = shell.orphans_loading || !shell.orphans_loaded;
     let summary = if loading {
-        lang.t("A procurar restos…", "Looking for leftovers…").to_string()
+        lang.looking_for_leftovers.to_string()
     } else {
-        lang.t(
-            "Pastas abandonadas, atalhos partidos e entradas de aplicações que já não existem.",
-            "Abandoned folders, broken shortcuts and entries of apps that no longer exist.",
-        )
-        .to_string()
+        lang.cleanup_text.to_string()
     };
     let refresh = theme::icon_button(
         icon::REFRESH,
-        lang.t("Procurar de novo", "Search again"),
+        lang.search_again,
         context.callback(|()| Message::FindOrphans),
     );
     let content = if loading {
@@ -28,14 +24,7 @@ pub fn page(shell: &Shell, context: &Context) -> View {
     } else if shell.cleanup.items.is_empty() {
         theme::animated(
             "empty",
-            theme::empty(
-                icon::CHECK,
-                lang.t("Está tudo limpo", "All clean"),
-                lang.t(
-                    "Não há restos de aplicações antigas neste PC.",
-                    "There is nothing left of old apps on this PC.",
-                ),
-            ),
+            theme::empty(icon::CHECK, lang.all_clean, lang.all_clean_text),
         )
     } else {
         theme::animated("list", list(shell, &shell.cleanup, context, None))
@@ -43,7 +32,7 @@ pub fn page(shell: &Shell, context: &Context) -> View {
     Grid::new()
         .rows([GridLength::Auto, GridLength::STAR])
         .children((
-            header(lang.t("Limpeza", "Cleanup"), summary, vec![refresh]),
+            header(lang.cleanup, summary, vec![refresh]),
             content.grid_row(1),
         ))
         .into()
@@ -94,20 +83,14 @@ pub fn list(shell: &Shell, cleanup: &Cleanup, context: &Context, extra: Option<V
             .on_click(context.callback(|()| Message::Clean))
             .content(theme::icon_label(
                 icon::BROOM,
-                format!("{} {}", lang.t("Limpar", "Clean"), lang.items(count)),
+                lang.count(lang.clean_items, count),
             ))
             .into(),
     );
     let hint = if shell.settings.recycle {
-        lang.t(
-            "Os ficheiros vão para a Reciclagem e o registo é guardado antes.",
-            "Files go to the Recycle Bin and the registry is backed up first.",
-        )
+        lang.files_recycled
     } else {
-        lang.t(
-            "Os ficheiros são apagados de vez. O registo é guardado antes.",
-            "Files are deleted for good. The registry is backed up first.",
-        )
+        lang.files_deleted
     };
     let progress = cleanup.cleaning.unwrap_or(0) as f64;
     Grid::new()
@@ -116,12 +99,12 @@ pub fn list(shell: &Shell, cleanup: &Cleanup, context: &Context, extra: Option<V
             theme::row(4.0)
                 .margin(Thickness::new(32.0, 0.0, 32.0, 8.0))
                 .children((
-                    theme::caption(lang.t("Selecionar", "Select"))
+                    theme::caption(lang.select)
                         .margin(Thickness::new(0.0, 0.0, 6.0, 0.0))
                         .vertical_alignment(VerticalAlignment::Center),
-                    choose(Choice::Safe, lang.t("Seguros", "Safe")),
-                    choose(Choice::All, lang.t("Todos", "All")),
-                    choose(Choice::None, lang.t("Nenhum", "None")),
+                    choose(Choice::Safe, lang.choice_safe),
+                    choose(Choice::All, lang.choice_all),
+                    choose(Choice::None, lang.choice_none),
                 )),
             theme::virtual_list(source, 16.0).grid_row(1),
             Border::new()
@@ -140,18 +123,18 @@ pub fn list(shell: &Shell, cleanup: &Cleanup, context: &Context, extra: Option<V
                                 .children((
                                     theme::strong(format!(
                                         "{} · {}",
-                                        lang.count(
-                                            count,
-                                            ["item selecionado", "itens selecionados"],
-                                            ["item selected", "items selected"],
-                                        ),
+                                        lang.count(lang.items_selected, count),
                                         lang.size(cleanup.chosen_size())
                                     )),
                                     theme::caption(hint),
                                     ProgressBar::new()
                                         .maximum(count.max(1) as f64)
                                         .value(progress)
-                                        .opacity(if cleanup.cleaning.is_some() { 1.0 } else { 0.0 }),
+                                        .opacity(if cleanup.cleaning.is_some() {
+                                            1.0
+                                        } else {
+                                            0.0
+                                        }),
                                 )),
                             theme::row(8.0)
                                 .grid_column(1)

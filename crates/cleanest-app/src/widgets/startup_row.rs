@@ -23,19 +23,24 @@ impl Component for StartupRow {
     }
 
     fn view(&self, input: &Input, _: &mut ViewContext<Self>) -> View {
-        let Input { entry, lang, palette, .. } = input;
+        let Input {
+            entry,
+            lang,
+            palette,
+            ..
+        } = input;
         let (code, kind) = match entry.kind {
-            Kind::Registry => (icon::POWER, lang.t("Registo", "Registry")),
-            Kind::Folder => (icon::FOLDER, lang.t("Pasta de arranque", "Startup folder")),
-            Kind::Task => (icon::CLOCK, lang.t("Tarefa agendada", "Scheduled task")),
-            Kind::Service => (icon::SERVICE, lang.t("Serviço", "Service")),
+            Kind::Registry => (icon::POWER, lang.registry),
+            Kind::Folder => (icon::FOLDER, lang.startup_folder),
+            Kind::Task => (icon::CLOCK, lang.scheduled_task),
+            Kind::Service => (icon::SERVICE, lang.service),
         };
         let mut heading: Vec<View> = vec![
             theme::strong(&entry.name).into(),
             theme::badge(kind, palette.neutral(), *palette).into(),
         ];
         if entry.is_broken() {
-            let text = lang.t("Ficheiro em falta", "Missing file");
+            let text = lang.missing_file;
             heading.push(theme::badge(text, palette.caution(), *palette).into());
         }
         let details = if entry.publisher.is_empty() {
@@ -52,11 +57,7 @@ impl Component for StartupRow {
             .corner_radius(4.0)
             .content(
                 Grid::new()
-                    .columns([
-                        GridLength::Pixel(40.0),
-                        GridLength::STAR,
-                        GridLength::Auto,
-                    ])
+                    .columns([GridLength::Pixel(40.0), GridLength::STAR, GridLength::Auto])
                     .children((
                         theme::glyph(code, 18.0)
                             .opacity(0.8)

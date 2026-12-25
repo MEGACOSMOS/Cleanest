@@ -1,7 +1,8 @@
 use super::{Context, header};
-use crate::shell::{Message, Shell, Toggle};
+use crate::lang::Lang;
+use crate::shell::{Message, Page, Shell, Toggle};
 use crate::theme::{self, icon};
-use cleanest_core::settings::{Language, Theme};
+use cleanest_core::settings::Theme;
 use windows_reactor::*;
 
 pub fn page(shell: &Shell, context: &Context) -> View {
@@ -12,168 +13,140 @@ pub fn page(shell: &Shell, context: &Context) -> View {
         Theme::Light => 1,
         Theme::Dark => 2,
     };
-    let language_index = match settings.language {
-        Language::System => 0,
-        Language::Portuguese => 1,
-        Language::English => 2,
-    };
+    // The first one is that of Windows.
+    let languages = Vec::from_iter(
+        std::iter::once(lang.use_windows_setting).chain(Lang::ALL.iter().map(|lang| lang.name)),
+    );
+    let language_index = Lang::from_setting(&settings.language)
+        .and_then(|chosen| Lang::ALL.iter().position(|lang| *lang == chosen))
+        .map_or(0, |index| index + 1);
 
     let sections: Vec<View> = vec![
-        section(lang.t("Aspeto", "Appearance")),
+        section(lang.appearance),
         setting(
-            lang.t("Tema", "Theme"),
-            lang.t("Claro, escuro ou igual ao Windows.", "Light, dark or the same as Windows."),
+            lang.theme,
+            lang.theme_text,
             ComboBox::new()
                 .min_width(170.0)
-                .automation_name(lang.t("Tema", "Theme"))
-                .items_source([
-                    lang.t("Usar o do Windows", "Use Windows setting"),
-                    lang.t("Claro", "Light"),
-                    lang.t("Escuro", "Dark"),
-                ])
+                .automation_name(lang.theme)
+                .items_source([lang.use_windows_setting, lang.light, lang.dark])
                 .selected_index(theme_index)
                 .on_selection_changed(context.callback(Message::SetTheme)),
         ),
         setting(
-            lang.t("Idioma", "Language"),
-            lang.t("Idioma dos textos da aplicação.", "Language of the app's text."),
+            lang.language,
+            lang.language_text,
             ComboBox::new()
                 .min_width(170.0)
-                .automation_name(lang.t("Idioma", "Language"))
-                .items_source([
-                    lang.t("Usar o do Windows", "Use Windows setting"),
-                    "Português",
-                    "English",
-                ])
+                .automation_name(lang.language)
+                .items_source(languages)
                 .selected_index(language_index)
                 .on_selection_changed(context.callback(Message::SetLanguage)),
         ),
-        section(lang.t("Desinstalação", "Uninstalling")),
+        section(lang.section_uninstalling),
         option(
-            lang.t("Abrir sempre como administrador", "Always open as administrator"),
-            lang.t(
-                "O Windows pergunta uma vez ao abrir, e não por cada aplicação que removes.",
-                "Windows asks once when opening, not for each app you remove.",
-            ),
+            lang.elevate_setting,
+            lang.elevate_setting_text,
             Toggle::Elevate,
             settings.elevate,
             context,
         ),
         option(
-            lang.t("Preferir modo silencioso", "Prefer silent mode"),
-            lang.t(
-                "Remove sem abrir assistentes sempre que o desinstalador o permita.",
-                "Removes without opening wizards whenever the uninstaller allows it.",
-            ),
+            lang.quiet_setting,
+            lang.quiet_setting_text,
             Toggle::Quiet,
             settings.quiet,
             context,
         ),
         setting(
-            lang.t("Desinstalações em simultâneo", "Simultaneous uninstalls"),
-            lang.t(
-                "Só as silenciosas correm em paralelo.",
-                "Only silent ones run in parallel.",
-            ),
+            lang.parallel_setting,
+            lang.parallel_setting_text,
             ComboBox::new()
                 .min_width(90.0)
-                .automation_name(lang.t("Desinstalações em simultâneo", "Simultaneous uninstalls"))
+                .automation_name(lang.parallel_setting)
                 .items_source(["1", "2", "3", "4"])
                 .selected_index(settings.parallel.clamp(1, 4) - 1)
                 .on_selection_changed(context.callback(Message::SetParallel)),
         ),
         option(
-            lang.t("Criar ponto de restauro", "Create a restore point"),
-            lang.t(
-                "Antes de cada desinstalação. Precisa de permissões de administrador.",
-                "Before each uninstallation. Needs administrator rights.",
-            ),
+            lang.restore_setting,
+            lang.restore_setting_text,
             Toggle::RestorePoint,
             settings.restore_point,
             context,
         ),
         option(
-            lang.t("Procurar restos no fim", "Look for leftovers afterwards"),
-            lang.t(
-                "Pastas, atalhos e registo que ficaram para trás.",
-                "Folders, shortcuts and registry keys left behind.",
-            ),
+            lang.leftovers_setting,
+            lang.leftovers_setting_text,
             Toggle::FindLeftovers,
             settings.find_leftovers,
             context,
         ),
         option(
-            lang.t("Enviar restos para a Reciclagem", "Send leftovers to the Recycle Bin"),
-            lang.t(
-                "Desliga para apagar os ficheiros de vez.",
-                "Turn off to delete files for good.",
-            ),
+            lang.recycle_setting,
+            lang.recycle_setting_text,
             Toggle::Recycle,
             settings.recycle,
             context,
         ),
         setting(
-            lang.t("Cópias do registo", "Registry backups"),
-            lang.t(
-                "Tudo o que é removido do registo fica guardado aqui.",
-                "Everything removed from the registry is kept here.",
-            ),
+            lang.backups,
+            lang.backups_text,
             Button::new()
                 .on_click(context.callback(|()| Message::OpenBackups))
-                .content(theme::icon_label(icon::FOLDER, lang.t("Abrir pasta", "Open folder"))),
+                .content(theme::icon_label(icon::FOLDER, lang.open_folder)),
         ),
-        section(lang.t("Lista de aplicações", "App list")),
+        section(lang.app_list),
         option(
             "Microsoft Store",
-            lang.t("Aplicações instaladas pela loja.", "Apps installed from the store."),
+            lang.store_text,
             Toggle::ShowStore,
             settings.show_store,
             context,
         ),
         option(
-            lang.t("Aplicações não registadas", "Unregistered apps"),
-            lang.t(
-                "Programas nas pastas habituais que o Windows não conhece.",
-                "Programs in the usual folders that Windows does not know about.",
-            ),
+            lang.unregistered_apps,
+            lang.unregistered_apps_text,
             Toggle::ShowPortable,
             settings.show_portable,
             context,
         ),
         option(
-            lang.t("Componentes do sistema", "System components"),
-            lang.t(
-                "Normalmente escondidos. Remove-os só se souberes o que são.",
-                "Normally hidden. Remove them only if you know what they are.",
-            ),
+            lang.system_components,
+            lang.system_components_text,
             Toggle::ShowSystem,
             settings.show_system,
             context,
         ),
         option(
-            lang.t("Atualizações", "Updates"),
-            lang.t("Correções de outros programas.", "Patches for other programs."),
+            lang.updates,
+            lang.updates_text,
             Toggle::ShowUpdates,
             settings.show_updates,
             context,
         ),
-        section(lang.t("Acerca", "About")),
-        theme::card()
-            .content(StackPanel::new().spacing(4.0).children((
-                theme::strong(format!("Cleanest {}", env!("CARGO_PKG_VERSION"))),
-                theme::body(lang.t(
-                    "Fork do Bulk Crap Uninstaller, de Marcin Szeniak, reescrito em Rust com WinUI 3.",
-                    "A fork of Bulk Crap Uninstaller by Marcin Szeniak, rewritten in Rust with WinUI 3.",
-                ))
-                .opacity(0.68),
-            )))
-            .into(),
+        section(lang.about),
+        setting(
+            &format!("Cleanest {}", env!("CARGO_PKG_VERSION")),
+            lang.about_text,
+            theme::row(8.0).children((
+                Button::new()
+                    .automation_id("licenses")
+                    .on_click(context.callback(|()| Message::Open(Page::Licenses)))
+                    .content(lang.licenses),
+                Button::new()
+                    .on_click(
+                        context.callback(|()| Message::OpenLink(env!("CARGO_PKG_REPOSITORY"))),
+                    )
+                    .content(lang.source_code),
+            )),
+        ),
     ];
 
     Grid::new()
         .rows([GridLength::Auto, GridLength::STAR])
         .children((
-            header(lang.t("Definições", "Settings"), "", Vec::new()),
+            header(lang.settings, "", Vec::new()),
             ScrollViewer::new().grid_row(1).content(
                 StackPanel::new()
                     .spacing(4.0)

@@ -31,7 +31,10 @@ pub enum Outcome {
     StillInstalled,
     Cancelled,
     Skipped,
+    /// Its folder may not be deleted.
+    Protected,
     Failed(String),
+    FailedWithCode(u32),
 }
 
 impl Outcome {
@@ -192,7 +195,7 @@ fn uninstall(app: &App, quiet: bool, stopped: &dyn Fn() -> bool) -> Outcome {
     for _ in 0..60 {
         let outcome = execute(app, command, stopped);
         if outcome != Err(ANOTHER_INSTALLATION_RUNNING) {
-            return outcome.unwrap_or_else(|code| Outcome::Failed(format!("código {code}")));
+            return outcome.unwrap_or_else(Outcome::FailedWithCode);
         }
         let until = Instant::now() + Duration::from_secs(5);
         while Instant::now() < until {
@@ -202,7 +205,7 @@ fn uninstall(app: &App, quiet: bool, stopped: &dyn Fn() -> bool) -> Outcome {
             std::thread::sleep(POLL);
         }
     }
-    Outcome::Failed(format!("código {ANOTHER_INSTALLATION_RUNNING}"))
+    Outcome::FailedWithCode(ANOTHER_INSTALLATION_RUNNING)
 }
 
 fn recycle_folder(app: &App) -> Outcome {
@@ -211,7 +214,7 @@ fn recycle_folder(app: &App) -> Outcome {
             Ok(()) => Outcome::Removed,
             Err(error) => Outcome::Failed(error.to_string()),
         },
-        _ => Outcome::Failed("protected".into()),
+        _ => Outcome::Protected,
     }
 }
 
@@ -230,8 +233,7 @@ fn execute(app: &App, command: &Command, stopped: &dyn Fn() -> bool) -> Result<O
     // Only affects console programs. A silent one has nothing to show.
     let hidden = command.file_name() == "cmd.exe" || app.quiet.as_ref() == Some(command);
     // A silent Windows Installer never asks for permission, it just fails without it.
-    let elevate =
-        app.installer == Installer::Msi && app.needs_admin() && !process::is_elevated();
+    let elevate = app.installer == Installer::Msi && app.needs_admin() && !process::is_elevated();
     let spawned = if elevate {
         Tree::spawn_elevated(command)
     } else {
@@ -344,8 +346,14 @@ mod tests {
 
     #[test]
     fn conflicting_uninstallers_never_overlap() {
-        let msi = Lane { installer: true, window: false };
-        let window = Lane { installer: false, window: true };
+        let msi = Lane {
+            installer: true,
+            window: false,
+        };
+        let window = Lane {
+            installer: false,
+            window: true,
+        };
         let free = Lane::default();
         let lanes = [msi, msi, window, window, free];
         let queue = Mutex::new(Queue {
@@ -363,7 +371,11 @@ mod tests {
     fn broken_and_cancelled_items_run_nothing() {
         let mut broken = App::new("a", "Broken", Source::Desktop);
         broken.broken = true;
-        let options = Options { quiet: true, parallel: 2, restore_point: false };
+        let options = Options {
+            quiet: true,
+            parallel: 2,
+            restore_point: false,
+        };
         let outcomes = Mutex::new(Vec::new());
         let record = |event| {
             if let Event::Finished(_, outcome) = event {
