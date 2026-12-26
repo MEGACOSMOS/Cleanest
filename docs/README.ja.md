@@ -8,7 +8,7 @@
 
 アプリを選んで、[アンインストール] を 1 回押すだけです。Cleanest は可能な限りサイレントでアプリを削除し、残されたファイルとレジストリ項目を見つけて、バックアップを取ってから削除します。
 
-[**Cleanest.exe をダウンロード**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [すべてのバージョン](https://github.com/MEGACOSMOS/Cleanest/releases)
+[**Cleanest をダウンロード**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe) · [すべてのバージョン](https://github.com/MEGACOSMOS/Cleanest/releases)
 
 [English](../README.md) ·
 [Deutsch](README.de.md) ·
@@ -49,6 +49,7 @@
 - **削除の前にバックアップ**。各キーは、まず `.reg` ファイルに書き出されます。保存先は `%LOCALAPPDATA%\Cleanest\Backups` にある日付付きのフォルダーです。このファイルを開くと元に戻せます。書き出しに失敗したキーは削除されません。
 - **Windows のキーには触れません**。Windows や複数のアプリが共有するキーは、決して削除しません。その中では該当するアプリの項目だけを削除し、直前にもう一度確認します。
 - **古い項目も**。[クリーンアップ] ページでは、すでに存在しないアプリの項目を、放置されたフォルダーやリンク切れのショートカットと一緒にいつでも探せます。
+- **フォルダーも**。Program Files、AppData、ProgramData、Common Files、Temp にあるアプリ自身のフォルダーも削除します。その結果空になった、発行元などのフォルダーも残しません。
 
 ## 最初から最後までサイレント
 
@@ -80,15 +81,19 @@ Windows Installer、WiX、Inno Setup、NSIS、Squirrel、InstallBuilder、Chromi
 
 ## インストール
 
-1. Windows 11 (x64) と [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 以降が必要です。
-2. [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) をダウンロードして開きます。ファイルは 1 つだけで、インストーラーはありません。
+1. [`Cleanest-Setup.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe) をダウンロードして開きます。Windows 11 (x64) が必要です。
+2. **[インストール]** を選びます。Windows が許可を求めるのは 1 回だけです。
 
-各[バージョン](https://github.com/MEGACOSMOS/Cleanest/releases)の zip には、コマンド ライン ツールも入っています。
+Cleanest は PC のすべてのユーザー向けに `C:\Program Files\Cleanest` へインストールされます。スタート メニューのショートカット、アンインストールするための [設定] › [アプリ] の項目、新しく開いたターミナルで使える `cleanest-cli` コマンドも追加されます。バージョン 0.2 以前がある場合は置き換えられ、設定はそのまま残ります。
+
+Cleanest には [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 以降が必要です。ない場合は、インストーラーが Microsoft からの入手を提案します。
+
+複数の PC に入れるときなど、ウィンドウを表示せずにインストールするには、`Cleanest-Setup.exe --quiet` を管理者として実行します。
 
 各バージョンは、このプロジェクト独自の証明書で署名されています。Windows はこの証明書を認識していないため、初回に警告が表示されることがあります。ダウンロードしたファイルが本物かどうかは、証明書を比べて確認できます。
 
 ```powershell
-(Get-AuthenticodeSignature Cleanest.exe).SignerCertificate.Thumbprint
+(Get-AuthenticodeSignature Cleanest-Setup.exe).SignerCertificate.Thumbprint
 # 91B4C3329FFE50BDED7DC2971FECC048641336D4
 ```
 

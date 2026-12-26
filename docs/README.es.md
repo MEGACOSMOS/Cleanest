@@ -10,7 +10,7 @@ Elige las aplicaciones y pulsa Desinstalar una sola vez. Cleanest las elimina en
 que puede, encuentra los archivos y las entradas del Registro que dejaron y también los limpia, con
 copia de seguridad.
 
-[**Descargar Cleanest.exe**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [Todas las versiones](https://github.com/MEGACOSMOS/Cleanest/releases)
+[**Descargar Cleanest**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe) · [Todas las versiones](https://github.com/MEGACOSMOS/Cleanest/releases)
 
 [English](../README.md) ·
 [Deutsch](README.de.md) ·
@@ -62,6 +62,9 @@ los programas de 32 bits (`WOW6432Node`).
   comprobar cada una justo antes.
 - **También las entradas antiguas.** En cualquier momento, la página Limpieza encuentra las entradas
   de aplicaciones que ya no existen, además de carpetas abandonadas y accesos directos rotos.
+- **Las carpetas también.** Se van las carpetas propias de la aplicación en Program Files, AppData,
+  ProgramData, Common Files y Temp, y también las que quedan vacías a su alrededor, como la del
+  editor.
 
 ## Silencioso de principio a fin
 
@@ -105,21 +108,29 @@ silencioso.
 
 ## Instalar
 
-1. Necesitas Windows 11 (x64) con [Windows App
-   Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 o posterior.
-2. Descarga
-   [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) y
-   ábrelo. Es un solo archivo, sin instalador.
+1. Descarga
+   [`Cleanest-Setup.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe)
+   y ábrelo. Necesitas Windows 11 (x64).
+2. Elige **Instalar**. Windows pide permiso una sola vez.
 
-El zip de cada [versión](https://github.com/MEGACOSMOS/Cleanest/releases) también incluye la
-herramienta de línea de comandos.
+Cleanest se instala para todos los usuarios del PC, en `C:\Program Files\Cleanest`. Añade un acceso
+directo en el menú Inicio, una entrada en Configuración › Aplicaciones para desinstalarlo y el
+comando `cleanest-cli` en cada terminal nueva. Si tienes la versión 0.2 o anterior, la sustituye y
+conserva tu configuración.
+
+Cleanest necesita [Windows App
+Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 o posterior. Si
+falta, el instalador ofrece obtenerlo de Microsoft.
+
+Para instalar sin ninguna ventana, por ejemplo en varios PC, ejecuta `Cleanest-Setup.exe --quiet`
+como administrador.
 
 Las versiones están firmadas con el certificado del propio proyecto. Windows no lo conoce, así que
 puede avisarte la primera vez. Para comprobar que la descarga es la original, compara su
 certificado:
 
 ```powershell
-(Get-AuthenticodeSignature Cleanest.exe).SignerCertificate.Thumbprint
+(Get-AuthenticodeSignature Cleanest-Setup.exe).SignerCertificate.Thumbprint
 # 91B4C3329FFE50BDED7DC2971FECC048641336D4
 ```
 

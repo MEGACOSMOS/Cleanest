@@ -13,7 +13,11 @@ use std::sync::Mutex;
 
 struct Fixture {
     name: String,
+    /// Of the publisher, with the folder of the program inside.
+    vendor: PathBuf,
     program: PathBuf,
+    /// Another one of the publisher, without any files.
+    emptied: PathBuf,
     data: PathBuf,
     software: RegPath,
     entry: RegPath,
@@ -23,8 +27,13 @@ struct Fixture {
 impl Fixture {
     fn install() -> Self {
         let name = format!("Cleanest Fixture {}", std::process::id());
+        // Without a word in common with the name, which would leave less of it to recognize.
+        let publisher = format!("Maker{}", std::process::id());
+        let vendor = env::var("LOCALAPPDATA").unwrap().join("Programs").join(&publisher);
         let fixture = Self {
-            program: env::var("LOCALAPPDATA").unwrap().join("Programs").join(&name),
+            program: vendor.join(&name),
+            vendor,
+            emptied: env::var("APPDATA").unwrap().join(&publisher),
             data: env::var("APPDATA").unwrap().join(&name),
             software: RegPath::new(Hive::User, format!(r"Software\{name}")),
             entry: RegPath::new(Hive::User, format!(r"{}\{name}", discover::UNINSTALL_KEY)),
@@ -36,6 +45,7 @@ impl Fixture {
 
         fs::create_dir_all(&fixture.program).unwrap();
         fs::create_dir_all(&fixture.data).unwrap();
+        fs::create_dir_all(fixture.emptied.join("Logs")).unwrap();
         fs::write(fixture.data.join("settings.ini"), "a=1").unwrap();
         fs::copy(
             env::windows_dir().join(r"System32\whoami.exe"),
@@ -61,6 +71,7 @@ impl Fixture {
             .unwrap();
         let entry = user.create(&fixture.entry.path).unwrap();
         entry.set_string("DisplayName", &fixture.name).unwrap();
+        entry.set_string("Publisher", &publisher).unwrap();
         entry
             .set_string("InstallLocation", fixture.program.to_str().unwrap())
             .unwrap();
@@ -82,7 +93,7 @@ impl Fixture {
 
 impl Drop for Fixture {
     fn drop(&mut self) {
-        for folder in [&self.program, &self.data, &self.home] {
+        for folder in [&self.vendor, &self.emptied, &self.data, &self.home] {
             _ = fs::remove_dir_all(folder);
         }
         for key in [&self.software, &self.entry] {
@@ -122,6 +133,7 @@ fn uninstall_and_clean() {
     for expected in [
         Target::Folder(fixture.program.clone()),
         Target::Folder(fixture.data.clone()),
+        Target::Folder(fixture.emptied.clone()),
         Target::Key(RegPath::new(Hive::User, format!(r"SOFTWARE\{}", fixture.name))),
     ] {
         let item = items
@@ -137,7 +149,9 @@ fn uninstall_and_clean() {
     let report = leftovers::remove(&items, false, |_| {});
     assert!(report.failed.is_empty(), "{:?}", report.failed);
     assert_eq!(report.removed, items.len());
-    assert!(!fixture.program.exists() && !fixture.data.exists() && !fixture.software.exists());
+    assert!(!fixture.data.exists() && !fixture.emptied.exists() && !fixture.software.exists());
+    // Nothing else was in the folder of the publisher, so it goes with the program.
+    assert!(!fixture.vendor.exists());
 
     let backup = report.backup.expect("registry keys are backed up");
     assert!(backup.starts_with(&fixture.home));

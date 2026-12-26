@@ -1,11 +1,11 @@
-use super::wide;
+use super::{files, wide};
 use crate::command::Command;
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ELEVATION_REQUIRED, HANDLE, WAIT_OBJECT_0,
+    CloseHandle, ERROR_ELEVATION_REQUIRED, HANDLE, HWND, LPARAM, WAIT_OBJECT_0, WPARAM,
 };
 use windows::Win32::Security::{
     GetTokenInformation, TOKEN_ELEVATION, TOKEN_ELEVATION_TYPE, TOKEN_INFORMATION_CLASS,
@@ -18,13 +18,20 @@ use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
     JobObjectBasicAccountingInformation, QueryInformationJobObject, TerminateJobObject,
 };
+use windows::Win32::System::RemoteDesktop::{
+    WTS_CURRENT_SESSION, WTSFreeMemory, WTSQuerySessionInformationW, WTSUserName,
+};
 use windows::Win32::System::Threading::{
     CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessW,
-    GetCurrentProcess, GetExitCodeProcess, GetProcessId, OpenProcessToken, PROCESS_INFORMATION, ResumeThread,
-    STARTUPINFOW, TerminateProcess, WaitForSingleObject,
+    GetCurrentProcess, GetExitCodeProcess, GetProcessId, OpenProcess, OpenProcessToken,
+    PROCESS_INFORMATION, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW, ResumeThread, STARTUPINFOW, TerminateProcess,
+    WaitForSingleObject,
 };
 use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, SW_SHOWNORMAL, WM_CLOSE,
+};
 use windows::core::{Error, PCWSTR, PWSTR, Result};
 
 struct OwnedHandle(HANDLE);
@@ -254,6 +261,80 @@ pub fn is_elevated() -> bool {
 /// prompt asks for another account, which would see its own applications instead of theirs.
 pub fn can_elevate() -> bool {
     token::<TOKEN_ELEVATION_TYPE>(TokenElevationType) == Some(TokenElevationTypeLimited)
+}
+
+/// Whether this process belongs to whoever is using the computer. It does not when the prompt for
+/// administrator rights was answered with another account.
+pub fn is_session_user() -> bool {
+    let mut name = PWSTR::null();
+    let mut length = 0;
+    let user = unsafe {
+        let result = WTSQuerySessionInformationW(
+            None,
+            WTS_CURRENT_SESSION,
+            WTSUserName,
+            &mut name,
+            &mut length,
+        );
+        if result.is_err() {
+            return false;
+        }
+        let user = String::from_utf16_lossy(name.as_wide());
+        WTSFreeMemory(name.as_ptr().cast());
+        user
+    };
+    std::env::var("USERNAME").is_ok_and(|name| name.eq_ignore_ascii_case(&user))
+}
+
+/// Asks the windows of a program to close, and waits for it to end. Returns whether it did.
+pub fn close(program: &Path, timeout: Duration) -> bool {
+    let mut running = running_processes()
+        .into_iter()
+        .filter_map(|(id, _)| {
+            let access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE;
+            let process = OwnedHandle(unsafe { OpenProcess(access, false, id) }.ok()?);
+            (files::key(&image_path(&process)?) == files::key(program)).then_some((id, process))
+        })
+        .collect::<Vec<_>>();
+    let ids = running.iter().map(|(id, _)| *id).collect::<Vec<_>>();
+    if !ids.is_empty() {
+        _ = unsafe { EnumWindows(Some(close_window), LPARAM(std::ptr::from_ref(&ids) as isize)) };
+    }
+    let start = Instant::now();
+    running.retain(|(_, process)| {
+        let left = timeout.saturating_sub(start.elapsed()).as_millis();
+        let left = u32::try_from(left).unwrap_or(u32::MAX - 1);
+        unsafe { WaitForSingleObject(process.0, left) != WAIT_OBJECT_0 }
+    });
+    running.is_empty()
+}
+
+fn image_path(process: &OwnedHandle) -> Option<PathBuf> {
+    let mut buffer = [0_u16; 1024];
+    let mut length = buffer.len() as u32;
+    unsafe {
+        QueryFullProcessImageNameW(
+            process.0,
+            PROCESS_NAME_WIN32,
+            PWSTR(buffer.as_mut_ptr()),
+            &mut length,
+        )
+    }
+    .ok()?;
+    Some(PathBuf::from(super::from_wide(&buffer)))
+}
+
+/// `ids` points to the list of processes, which outlives the enumeration.
+unsafe extern "system" fn close_window(window: HWND, ids: LPARAM) -> windows::core::BOOL {
+    let mut id = 0;
+    unsafe {
+        GetWindowThreadProcessId(window, Some(&mut id));
+        let ids = &*(ids.0 as *const Vec<u32>);
+        if ids.contains(&id) && IsWindowVisible(window).as_bool() {
+            _ = PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0));
+        }
+    }
+    true.into()
 }
 
 /// Starts this program again as administrator. The caller exits once this succeeds.

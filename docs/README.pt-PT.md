@@ -10,7 +10,7 @@ Escolhe as aplicações e carrega uma vez em Desinstalar. O Cleanest remove-as e
 pode, encontra os ficheiros e as entradas do registo que ficaram para trás e limpa-os também, com
 cópia de segurança.
 
-[**Descarregar Cleanest.exe**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [Todas as versões](https://github.com/MEGACOSMOS/Cleanest/releases)
+[**Descarregar o Cleanest**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe) · [Todas as versões](https://github.com/MEGACOSMOS/Cleanest/releases)
 
 [English](../README.md) ·
 [Deutsch](README.de.md) ·
@@ -48,7 +48,7 @@ procura no registo o que ficou:
 Procura nas chaves do utilizador atual e nas de todo o PC (`HKCU` e `HKLM`), incluindo as dos
 programas de 32 bits (`WOW6432Node`).
 
-![Restos de uma aplicação removida, com quatro entradas do registo marcadas como seguras](registry.png)
+![Detritos de uma aplicação removida, com quatro entradas do registo marcadas como seguras](registry.png)
 
 - **Vês porquê.** Cada chave é marcada como Seguro, Provável ou Incerto, conforme o que a liga à
   aplicação: o nome, o editor ou um caminho dentro da pasta removida. A marca desce quando outra
@@ -62,6 +62,8 @@ programas de 32 bits (`WOW6432Node`).
   verificar cada uma mesmo antes.
 - **As entradas antigas também.** A qualquer momento, a página Limpeza encontra as entradas de
   aplicações que já não existem, além de pastas abandonadas e atalhos partidos.
+- **As pastas também.** Saem as pastas da aplicação em Program Files, AppData, ProgramData, Common
+  Files e Temp, e também as que ficam vazias à volta delas, como a do editor.
 
 ## Silencioso do princípio ao fim
 
@@ -83,7 +85,7 @@ silencioso.
 - **Um só pedido de permissão.** O Cleanest abre como administrador, por isso o Windows pergunta uma
   vez e não por cada aplicação. Podes desligar isto nas Definições.
 - **O resto no fim.** Os desinstaladores sem modo silencioso correm por último, um de cada vez.
-- **Pela linha de comandos.** Isto desinstala uma aplicação e limpa os restos seguros dela,
+- **Pela linha de comandos.** Isto desinstala uma aplicação e limpa os detritos seguros dela,
   ficheiros e registo, sem pedir confirmação. Usa um terminal aberto como administrador:
 
   ```powershell
@@ -94,7 +96,7 @@ silencioso.
 
 - **Encontra mais do que as Definições do Windows.** Programas do registo, Microsoft Store, Steam,
   Scoop, Chocolatey e programas que o Windows não conhece.
-- **Uma só janela.** Rever, acompanhar, verificar os restos e ver o resultado são etapas da mesma
+- **Uma só janela.** Rever, acompanhar, verificar os detritos e ver o resultado são etapas da mesma
   página, e não uma pilha de pop-ups.
 - **Arranque.** Vê o que arranca com o Windows e desliga o que não precisas.
 - **Feito para o Windows 11.** WinUI 3 nativo, claro e escuro, com animações suaves.
@@ -104,20 +106,28 @@ silencioso.
 
 ## Instalar
 
-1. Precisas do Windows 11 (x64) com o [Windows App
-   Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 ou mais recente.
-2. Descarrega o
-   [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) e
-   abre-o. É um só ficheiro, sem instalador.
+1. Descarrega o
+   [`Cleanest-Setup.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe)
+   e abre-o. Precisas do Windows 11 (x64).
+2. Escolhe **Instalar**. O Windows pede autorização uma só vez.
 
-O zip de cada [versão](https://github.com/MEGACOSMOS/Cleanest/releases) também traz a ferramenta de
-linha de comandos.
+O Cleanest fica instalado para todos os utilizadores do PC, em `C:\Program Files\Cleanest`. Passa a
+ter um atalho no menu Iniciar, uma entrada em Definições › Aplicações para o desinstalar e o comando
+`cleanest-cli` em cada novo terminal. Se tiveres a versão 0.2 ou anterior, é substituída e as tuas
+definições mantêm-se.
+
+O Cleanest precisa do [Windows App
+Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 ou mais recente. Se
+faltar, o instalador propõe obtê-lo da Microsoft.
+
+Para instalar sem nenhuma janela, por exemplo em vários PC, executa `Cleanest-Setup.exe --quiet`
+como administrador.
 
 As versões são assinadas com o certificado do próprio projeto. O Windows não o conhece, por isso
 pode avisar na primeira vez. Para confirmar que o ficheiro é o original, compara o certificado:
 
 ```powershell
-(Get-AuthenticodeSignature Cleanest.exe).SignerCertificate.Thumbprint
+(Get-AuthenticodeSignature Cleanest-Setup.exe).SignerCertificate.Thumbprint
 # 91B4C3329FFE50BDED7DC2971FECC048641336D4
 ```
 
@@ -126,7 +136,7 @@ pode avisar na primeira vez. Para confirmar que o ficheiro é o original, compar
 ```powershell
 cleanest-cli list --json
 cleanest-cli uninstall "Nome da aplicação"                 # só mostra o que faria
-cleanest-cli uninstall "Nome da aplicação" --clean --yes   # desinstala e limpa os restos seguros
+cleanest-cli uninstall "Nome da aplicação" --clean --yes   # desinstala e limpa os detritos seguros
 cleanest-cli leftovers
 cleanest-cli startup
 ```

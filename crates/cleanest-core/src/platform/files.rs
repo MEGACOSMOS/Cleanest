@@ -3,8 +3,10 @@ use crate::Cancel;
 use std::fs;
 use std::os::windows::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
+use std::time::Duration;
 use windows::Win32::Storage::FileSystem::{
-    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, MOVEFILE_DELAY_UNTIL_REBOOT, MoveFileExW,
+    VerQueryValueW,
 };
 use windows::core::PCWSTR;
 
@@ -113,7 +115,12 @@ const SHARED_NAMES: &[&str] = &[
     "documents", "start menu", "templates", "ssh", "usoshared", "usoprivate", "regid.1991-06.com.microsoft",
     "softwaredistribution", "connecteddevicesplatform", "crashdumps", "d3dscache", "comms",
     "virtualstore", "identities", "microsoft help", "installshield installation information",
-    "common", "uninstall information",
+    "common", "uninstall information", "microsoft shared", "system", "services", "publishers",
+    "diagnostics", "inethistory", "peerdistrepub", "placeholdertilelogofolder", "wercrashdumps",
+    "shimgen",
+    // In the Start menu.
+    "startup", "accessories", "accessibility", "administrative tools", "system tools",
+    "maintenance", "windows powershell",
 ];
 
 /// Whether a folder must never be offered for removal, whatever else points at it.
@@ -135,8 +142,7 @@ pub fn is_protected(path: &Path) -> bool {
     if is_within(path, &env::windows_dir()) {
         return true;
     }
-    let mut roots = env::program_roots();
-    roots.extend(env::data_roots());
+    let mut roots = env::leftover_roots();
     roots.extend(env::shortcut_roots());
     roots.extend(["USERPROFILE", "PUBLIC", "OneDrive"].into_iter().filter_map(env::var));
     if let Some(profile) = env::var("USERPROFILE") {
@@ -167,14 +173,46 @@ pub fn is_shared_name(name: &str) -> bool {
     SHARED_NAMES.contains(&name.as_str()) || name.starts_with("microsoft ")
 }
 
-/// Whether anything in a folder changed in the last `days`, as in a download still under way.
-pub fn changed_recently(path: &Path, days: u64) -> bool {
-    let limit = std::time::Duration::from_secs(days * 86_400);
-    let recent = |metadata: &fs::Metadata| {
-        metadata
-            .modified()
-            .is_ok_and(|time| time.elapsed().map_or(true, |age| age < limit))
-    };
+/// Whether a folder holds nothing but other folders. One that cannot be read may hold anything.
+pub fn has_no_files(path: &Path) -> bool {
+    let mut pending = vec![path.to_path_buf()];
+    while let Some(folder) = pending.pop() {
+        let Ok(entries) = fs::read_dir(&folder) else {
+            return false;
+        };
+        for entry in entries {
+            match entry.and_then(|entry| Ok((entry.path(), entry.metadata()?))) {
+                Ok((path, metadata)) if metadata.is_dir() && !is_link(&metadata) => {
+                    pending.push(path);
+                }
+                _ => return false,
+            }
+        }
+    }
+    true
+}
+
+/// Has Windows remove a file, or a folder that is empty by then, the next time it starts. It takes
+/// administrator rights, and is meant for programs that are still running.
+pub fn delete_on_restart(path: &Path) -> windows::core::Result<()> {
+    let path = wide(path);
+    unsafe { MoveFileExW(PCWSTR(path.as_ptr()), None, MOVEFILE_DELAY_UNTIL_REBOOT) }
+}
+
+fn modified_within(metadata: &fs::Metadata, limit: Duration) -> bool {
+    metadata
+        .modified()
+        .is_ok_and(|time| time.elapsed().map_or(true, |age| age < limit))
+}
+
+/// Whether something was put in or taken out of the folder itself within `limit`.
+pub fn was_modified_within(path: &Path, limit: Duration) -> bool {
+    path.metadata()
+        .map_or(true, |metadata| modified_within(&metadata, limit))
+}
+
+/// Whether anything in a folder changed within `limit`, as in a download still under way.
+pub fn changed_within(path: &Path, limit: Duration) -> bool {
     let mut pending = vec![path.to_path_buf()];
     while let Some(folder) = pending.pop() {
         let Ok(entries) = fs::read_dir(&folder) else {
@@ -185,7 +223,7 @@ pub fn changed_recently(path: &Path, days: u64) -> bool {
             let Ok(metadata) = entry.metadata() else {
                 return true;
             };
-            if recent(&metadata) {
+            if modified_within(&metadata, limit) {
                 return true;
             }
             if metadata.is_dir() && !is_link(&metadata) {
@@ -286,6 +324,8 @@ mod tests {
             profile.join(r"AppData\Local"),
             profile.join(r"AppData\Local\Microsoft"),
             profile.join(r"AppData\Roaming\Microsoft"),
+            profile.join(r"AppData\Local\Temp"),
+            profile.join(r"AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup"),
         ] {
             assert!(is_protected(&path), "{} must be protected", path.display());
         }

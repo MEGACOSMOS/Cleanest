@@ -142,6 +142,7 @@ pub struct Strings {
     pub why_same_name: &'static str,
     pub why_similar_name: &'static str,
     pub why_publisher_folder: &'static str,
+    pub why_app_folder: &'static str,
     pub why_empty: &'static str,
     pub why_no_programs: &'static str,
     pub why_missing_target: &'static str,

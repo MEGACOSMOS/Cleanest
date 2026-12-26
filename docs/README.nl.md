@@ -9,7 +9,7 @@
 Kies de apps en klik één keer op Verwijderen. Cleanest verwijdert ze stil wanneer dat kan, vindt de
 bestanden en registervermeldingen die ze achterlieten en ruimt die ook op, met een back-up.
 
-[**Cleanest.exe downloaden**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [Alle versies](https://github.com/MEGACOSMOS/Cleanest/releases)
+[**Cleanest downloaden**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe) · [Alle versies](https://github.com/MEGACOSMOS/Cleanest/releases)
 
 [English](../README.md) ·
 [Deutsch](README.de.md) ·
@@ -61,6 +61,8 @@ Het doorzoekt de sleutels van de huidige gebruiker en van de hele pc (`HKCU` en 
   controleert het elke vermelding vlak ervoor nog eens.
 - **Ook oude vermeldingen.** De pagina Opschonen vindt op elk moment vermeldingen van apps die niet
   meer bestaan, en ook achtergebleven mappen en defecte snelkoppelingen.
+- **Mappen ook.** De eigen mappen van de app in Program Files, AppData, ProgramData, Common Files en
+  Temp gaan mee weg, net als de mappen eromheen die daardoor leeg raken, zoals die van de uitgever.
 
 ## Stil van begin tot eind
 
@@ -102,21 +104,29 @@ WinGet, Microsoft Store, Scoop en Chocolatey, en elke app die een eigen stille o
 
 ## Installeren
 
-1. Je hebt Windows 11 (x64) nodig met de [Windows App
-   Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 of nieuwer.
-2. Download
-   [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) en
-   open het. Het is één bestand, zonder installatieprogramma.
+1. Download
+   [`Cleanest-Setup.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe)
+   en open het. Je hebt Windows 11 (x64) nodig.
+2. Kies **Installeren**. Windows vraagt één keer om toestemming.
 
-Het zipbestand van elke [versie](https://github.com/MEGACOSMOS/Cleanest/releases) bevat ook het
-opdrachtregelprogramma.
+Cleanest wordt voor alle gebruikers van de pc geïnstalleerd in `C:\Program Files\Cleanest`. Je
+krijgt een snelkoppeling in het menu Start, een vermelding in Instellingen › Apps om het te
+verwijderen en de opdracht `cleanest-cli` in elke nieuwe terminal. Versie 0.2 of ouder wordt
+vervangen en je instellingen blijven behouden.
+
+Cleanest heeft de [Windows App
+Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 of nieuwer nodig.
+Ontbreekt die, dan biedt het installatieprogramma aan om hem bij Microsoft op te halen.
+
+Voer `Cleanest-Setup.exe --quiet` als administrator uit om zonder vensters te installeren,
+bijvoorbeeld op meerdere pc's.
 
 De versies zijn ondertekend met het eigen certificaat van het project. Windows kent het niet en kan
 je dus de eerste keer waarschuwen. Vergelijk het certificaat om te controleren of een download het
 origineel is:
 
 ```powershell
-(Get-AuthenticodeSignature Cleanest.exe).SignerCertificate.Thumbprint
+(Get-AuthenticodeSignature Cleanest-Setup.exe).SignerCertificate.Thumbprint
 # 91B4C3329FFE50BDED7DC2971FECC048641336D4
 ```
 

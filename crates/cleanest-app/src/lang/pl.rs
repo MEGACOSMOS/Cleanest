@@ -131,6 +131,7 @@ pub const STRINGS: Strings = Strings {
     why_same_name: "ta sama nazwa",
     why_similar_name: "podobna nazwa",
     why_publisher_folder: "w folderze wydawcy",
+    why_app_folder: "folder aplikacji lub jej wydawcy",
     why_empty: "pusty",
     why_no_programs: "nie zawiera programów",
     why_missing_target: "element docelowy nie istnieje",

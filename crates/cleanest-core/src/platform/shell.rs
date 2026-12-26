@@ -1,5 +1,6 @@
 use super::{from_wide, wide};
 use std::path::{Path, PathBuf};
+use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::Storage::FileSystem::WIN32_FIND_DATAW;
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, CoCreateInstance, IPersistFile, STGM_READ,
@@ -10,7 +11,8 @@ use windows::Win32::UI::Shell::{
     SHFILEOPSTRUCTW, SHFileOperationW, ShellExecuteW, ShellLink,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    IDYES, MB_ICONINFORMATION, MB_YESNO, MessageBoxW, SW_SHOWNORMAL,
+    HWND_BROADCAST, IDYES, MB_ICONERROR, MB_ICONINFORMATION, MB_OK, MB_YESNO, MessageBoxW,
+    SMTO_ABORTIFHUNG, SW_SHOWNORMAL, SendMessageTimeoutW, WM_SETTINGCHANGE,
 };
 use windows::core::{Interface, PCWSTR, Result, w};
 
@@ -57,6 +59,34 @@ pub fn shortcut_target(path: &Path) -> Option<PathBuf> {
     (!target.is_empty()).then(|| PathBuf::from(target))
 }
 
+/// Creates a `.lnk` file. COM must be initialized on the current thread.
+pub fn create_shortcut(path: &Path, target: &Path, description: &str) -> Result<()> {
+    let (path, program, description) = (wide(path), wide(target), wide(description));
+    let folder = wide(target.parent().unwrap_or(target));
+    unsafe {
+        let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+        link.SetPath(PCWSTR(program.as_ptr()))?;
+        link.SetWorkingDirectory(PCWSTR(folder.as_ptr()))?;
+        link.SetDescription(PCWSTR(description.as_ptr()))?;
+        link.cast::<IPersistFile>()?.Save(PCWSTR(path.as_ptr()), true)
+    }
+}
+
+/// Tells open windows that the environment variables changed, so that new terminals have them.
+pub fn announce_environment() {
+    unsafe {
+        SendMessageTimeoutW(
+            HWND_BROADCAST,
+            WM_SETTINGCHANGE,
+            WPARAM(0),
+            LPARAM(w!("Environment").as_ptr() as isize),
+            SMTO_ABORTIFHUNG,
+            1000,
+            None,
+        );
+    }
+}
+
 fn open_with(file: PCWSTR, args: PCWSTR) {
     unsafe {
         ShellExecuteW(None, w!("open"), file, args, PCWSTR::null(), SW_SHOWNORMAL);
@@ -87,6 +117,13 @@ pub fn ask(title: &str, text: &str) -> bool {
     let (title, text) = (wide(title), wide(text));
     let style = MB_YESNO | MB_ICONINFORMATION;
     unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), style) == IDYES }
+}
+
+/// Says something in a system message box, for when there is no window to show it in.
+pub fn tell(title: &str, text: &str) {
+    let (title, text) = (wide(title), wide(text));
+    let style = MB_OK | MB_ICONERROR;
+    unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), style) };
 }
 
 pub fn restart_windows() -> Result<()> {

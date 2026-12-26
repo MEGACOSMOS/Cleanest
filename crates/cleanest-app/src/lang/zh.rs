@@ -131,6 +131,7 @@ pub const STRINGS: Strings = Strings {
     why_same_name: "名称相同",
     why_similar_name: "名称相似",
     why_publisher_folder: "位于发布者的文件夹中",
+    why_app_folder: "应用或其发布者的文件夹",
     why_empty: "空",
     why_no_programs: "不含程序",
     why_missing_target: "目标不存在",

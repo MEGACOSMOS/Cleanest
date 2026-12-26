@@ -55,6 +55,8 @@ pub enum Evidence {
     SameName,
     SimilarName,
     InsidePublisherFolder,
+    /// It held the application, or everything of its publisher.
+    AppFolder,
     Empty,
     NoPrograms,
     BrokenShortcut,
@@ -69,7 +71,7 @@ impl Evidence {
             Self::WasInstallFolder | Self::PointsToRemovedApp => 80,
             Self::SameName | Self::NamedAfterProgram => 70,
             Self::BrokenShortcut => 60,
-            Self::Empty => 40,
+            Self::Empty | Self::AppFolder => 40,
             Self::NoPrograms => 30,
             Self::SimilarName | Self::InsidePublisherFolder => 25,
             Self::PublisherStillInstalled => -30,

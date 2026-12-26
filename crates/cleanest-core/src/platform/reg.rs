@@ -3,7 +3,7 @@ use std::fmt;
 use std::path::Path;
 use windows::Win32::Foundation::FILETIME;
 use windows::Win32::System::Registry::{HKEY, RegQueryInfoKeyW};
-use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE, Result};
+use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE, OpenOptions, Result};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
 pub enum Hive {
@@ -45,16 +45,13 @@ impl RegPath {
         self.path.split('\\').filter(|part| !part.is_empty()).count()
     }
 
-    fn open_with(&self, write: bool) -> Result<Key> {
+    /// Calls `open` with options for the right view of the registry.
+    fn options(&self, open: impl FnOnce(&mut OpenOptions) -> Result<Key>) -> Result<Key> {
         let root = match self.hive {
             Hive::User => CURRENT_USER,
             Hive::Machine | Hive::Machine32 => LOCAL_MACHINE,
         };
         let mut options = root.options();
-        options.read();
-        if write {
-            options.write();
-        }
         match self.hive {
             Hive::User => {}
             Hive::Machine => {
@@ -64,15 +61,20 @@ impl RegPath {
                 options.wow64_32();
             }
         }
-        options.open(&self.path)
+        open(&mut options)
     }
 
     pub fn open(&self) -> Result<Key> {
-        self.open_with(false)
+        self.options(|options| options.read().open(&self.path))
     }
 
     pub fn open_write(&self) -> Result<Key> {
-        self.open_with(true)
+        self.options(|options| options.read().write().open(&self.path))
+    }
+
+    /// Opens the key to write to it, and makes it first if it is missing.
+    pub fn create(&self) -> Result<Key> {
+        self.options(|options| options.read().write().create().open(&self.path))
     }
 
     pub fn exists(&self) -> bool {

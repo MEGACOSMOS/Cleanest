@@ -8,7 +8,7 @@
 
 选好应用，点一次“卸载”即可。Cleanest 会尽可能静默卸载，找出它们留下的文件和注册表项，并在备份后一并清理。
 
-[**下载 Cleanest.exe**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [所有版本](https://github.com/MEGACOSMOS/Cleanest/releases)
+[**下载 Cleanest**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe) · [所有版本](https://github.com/MEGACOSMOS/Cleanest/releases)
 
 [English](../README.md) ·
 [Deutsch](README.de.md) ·
@@ -49,6 +49,7 @@
 - **先备份，再删除**。每个键都会先导出为 `.reg` 文件，保存在 `%LOCALAPPDATA%\Cleanest\Backups` 中带日期的文件夹里。打开该文件即可恢复。如果导出失败，该键会保持原样。
 - **绝不触碰 Windows 自己的键**。由 Windows 或多个应用共用的键绝不会被删除。在这些键里，Cleanest 只删除该应用的条目，并在删除前再次检查每一项。
 - **旧条目也能清理**。“清理”页面可以随时找出已不存在的应用的条目，以及废弃的文件夹和失效的快捷方式。
+- **文件夹也一并清理**。应用在 Program Files、AppData、ProgramData、Common Files 和 Temp 中的文件夹都会删除，周围因此变空的文件夹（例如发布者的文件夹）也不会留下。
 
 ## 从头到尾静默运行
 
@@ -80,15 +81,19 @@ Cleanest 能识别每个卸载程序的类型，并用相应的静默参数运�
 
 ## 安装
 
-1. 需要 Windows 11 (x64) 和 [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 或更高版本。
-2. 下载 [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) 并打开。它只有一个文件，无需安装程序。
+1. 下载 [`Cleanest-Setup.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe) 并打开。需要 Windows 11 (x64)。
+2. 选择**安装**。Windows 只会请求一次权限。
 
-每个[版本](https://github.com/MEGACOSMOS/Cleanest/releases)的 zip 中还包含命令行工具。
+Cleanest 会为电脑的所有用户安装到 `C:\Program Files\Cleanest`，并添加“开始”菜单快捷方式、“设置 › 应用”中用于卸载的条目，以及可在每个新终端中使用的 `cleanest-cli` 命令。如果已有 0.2 或更早的版本，它会被替换，您的设置会保留。
+
+Cleanest 需要 [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 或更高版本。如果缺少，安装程序会提议从 Microsoft 获取。
+
+如需不显示任何窗口进行安装，例如在多台电脑上，请以管理员身份运行 `Cleanest-Setup.exe --quiet`。
 
 各版本均使用本项目自己的证书签名。Windows 不认识该证书，因此首次运行时可能会发出警告。要确认下载的文件是原版，请比对其证书：
 
 ```powershell
-(Get-AuthenticodeSignature Cleanest.exe).SignerCertificate.Thumbprint
+(Get-AuthenticodeSignature Cleanest-Setup.exe).SignerCertificate.Thumbprint
 # 91B4C3329FFE50BDED7DC2971FECC048641336D4
 ```
 

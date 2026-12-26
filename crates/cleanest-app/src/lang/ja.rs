@@ -131,6 +131,7 @@ pub const STRINGS: Strings = Strings {
     why_same_name: "同じ名前",
     why_similar_name: "似た名前",
     why_publisher_folder: "発行元のフォルダー内",
+    why_app_folder: "アプリまたは発行元のフォルダー",
     why_empty: "空",
     why_no_programs: "プログラムなし",
     why_missing_target: "リンク先がありません",

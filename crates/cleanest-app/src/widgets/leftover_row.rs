@@ -31,6 +31,7 @@ pub fn reason(evidence: Evidence, lang: Lang) -> &'static str {
         Evidence::SameName => lang.why_same_name,
         Evidence::SimilarName => lang.why_similar_name,
         Evidence::InsidePublisherFolder => lang.why_publisher_folder,
+        Evidence::AppFolder => lang.why_app_folder,
         Evidence::Empty => lang.why_empty,
         Evidence::NoPrograms => lang.why_no_programs,
         Evidence::BrokenShortcut => lang.why_missing_target,

@@ -5,6 +5,7 @@ pub mod env;
 pub mod files;
 pub mod process;
 pub mod reg;
+pub mod runtime;
 pub mod shell;
 
 /// Encodes text as a null-terminated UTF-16 string.

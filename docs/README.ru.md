@@ -10,7 +10,7 @@
 возможно, находит оставленные ими файлы и записи реестра и убирает их тоже, сохраняя резервную
 копию.
 
-[**Скачать Cleanest.exe**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [Все версии](https://github.com/MEGACOSMOS/Cleanest/releases)
+[**Скачать Cleanest**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe) · [Все версии](https://github.com/MEGACOSMOS/Cleanest/releases)
 
 [English](../README.md) ·
 [Deutsch](README.de.md) ·
@@ -62,6 +62,9 @@
   каждую прямо перед удалением.
 - **Старые записи тоже.** Страница «Очистка» в любой момент находит записи приложений, которых
   больше нет, а также брошенные папки и неработающие ярлыки.
+- **Папки тоже.** Удаляются собственные папки приложения в Program Files, AppData, ProgramData,
+  Common Files и Temp, а также те папки вокруг них, которые остаются пустыми, например папка
+  издателя.
 
 ## Тихо от начала до конца
 
@@ -103,21 +106,28 @@ WinGet, Microsoft Store, Scoop и Chocolatey, а также любое прил�
 
 ## Установка
 
-1. Нужна Windows 11 (x64) с [Windows App
-   Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) версии 2.6 или
-   новее.
-2. Скачайте
-   [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) и
-   откройте его. Это один файл, без установщика.
+1. Скачайте
+   [`Cleanest-Setup.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe)
+   и откройте его. Нужна Windows 11 (x64).
+2. Нажмите **Установить**. Windows запросит разрешение один раз.
 
-В zip-архиве каждой [версии](https://github.com/MEGACOSMOS/Cleanest/releases) есть и программа для
-командной строки.
+Cleanest устанавливается для всех пользователей компьютера в `C:\Program Files\Cleanest`. Он
+добавляет ярлык в меню «Пуск», запись в «Параметры › Приложения» для удаления и команду
+`cleanest-cli` в каждом новом терминале. Версия 0.2 или более ранняя заменяется, а ваши параметры
+сохраняются.
+
+Для Cleanest нужен [Windows App
+Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) версии 2.6 или новее.
+Если его нет, установщик предложит получить его от Microsoft.
+
+Чтобы установить без окон, например на несколько компьютеров, запустите `Cleanest-Setup.exe --quiet`
+от имени администратора.
 
 Версии подписаны собственным сертификатом проекта. Windows его не знает и поэтому может предупредить
 в первый раз. Чтобы убедиться, что файл подлинный, сравните его сертификат:
 
 ```powershell
-(Get-AuthenticodeSignature Cleanest.exe).SignerCertificate.Thumbprint
+(Get-AuthenticodeSignature Cleanest-Setup.exe).SignerCertificate.Thumbprint
 # 91B4C3329FFE50BDED7DC2971FECC048641336D4
 ```
 

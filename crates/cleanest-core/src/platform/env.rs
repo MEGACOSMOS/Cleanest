@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+const START_MENU: &str = r"Microsoft\Windows\Start Menu\Programs";
+
 pub fn var(name: &str) -> Option<PathBuf> {
     std::env::var_os(name)
         .filter(|value| !value.is_empty())
@@ -59,11 +61,37 @@ pub fn data_roots() -> Vec<PathBuf> {
     ])
 }
 
+/// Folders applications share files through.
+pub fn common_roots() -> Vec<PathBuf> {
+    existing([
+        var("CommonProgramW6432"),
+        var("CommonProgramFiles"),
+        var("CommonProgramFiles(x86)"),
+    ])
+}
+
+/// Every place where applications make folders of their own.
+pub fn leftover_roots() -> Vec<PathBuf> {
+    let mut roots = data_roots();
+    roots.extend(program_roots());
+    roots.extend(common_roots());
+    roots.extend(var("LOCALAPPDATA").map(|path| path.join("Temp")));
+    roots.extend(start_menu_roots());
+    roots
+}
+
+pub fn start_menu_roots() -> Vec<PathBuf> {
+    existing([
+        var("APPDATA").map(|path| path.join(START_MENU)),
+        var("ProgramData").map(|path| path.join(START_MENU)),
+    ])
+}
+
 /// Folders that hold shortcuts.
 pub fn shortcut_roots() -> Vec<PathBuf> {
     existing([
-        var("APPDATA").map(|path| path.join(r"Microsoft\Windows\Start Menu\Programs")),
-        var("ProgramData").map(|path| path.join(r"Microsoft\Windows\Start Menu\Programs")),
+        var("APPDATA").map(|path| path.join(START_MENU)),
+        var("ProgramData").map(|path| path.join(START_MENU)),
         var("USERPROFILE").map(|path| path.join("Desktop")),
         var("OneDrive").map(|path| path.join("Desktop")),
         var("PUBLIC").map(|path| path.join("Desktop")),
@@ -85,6 +113,37 @@ pub fn ui_language() -> String {
 
 pub fn windows_dir() -> PathBuf {
     var("SystemRoot").unwrap_or_else(|| PathBuf::from(r"C:\Windows"))
+}
+
+/// A folder as Windows knows it. Unlike environment variables, programs of the user cannot change
+/// it, which matters to one that runs as administrator.
+fn known_folder(id: &windows::core::GUID) -> windows::core::Result<PathBuf> {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+    unsafe {
+        let text = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None)?;
+        let path = String::from_utf16_lossy(text.as_wide());
+        CoTaskMemFree(Some(text.as_ptr().cast()));
+        Ok(PathBuf::from(path))
+    }
+}
+
+pub fn program_files() -> windows::core::Result<PathBuf> {
+    known_folder(&windows::Win32::UI::Shell::FOLDERID_ProgramFiles)
+}
+
+pub fn local_app_data() -> windows::core::Result<PathBuf> {
+    known_folder(&windows::Win32::UI::Shell::FOLDERID_LocalAppData)
+}
+
+/// The Start menu folder of the current user.
+pub fn user_programs() -> windows::core::Result<PathBuf> {
+    known_folder(&windows::Win32::UI::Shell::FOLDERID_Programs)
+}
+
+/// The Start menu folder of all users.
+pub fn common_programs() -> windows::core::Result<PathBuf> {
+    known_folder(&windows::Win32::UI::Shell::FOLDERID_CommonPrograms)
 }
 
 /// Where Cleanest keeps its settings and registry backups.

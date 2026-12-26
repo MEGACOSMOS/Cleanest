@@ -9,7 +9,7 @@
 Pick the apps and press Uninstall once. Cleanest removes them silently whenever it can, finds the
 files and registry entries they left behind, and cleans those too, with a backup.
 
-[**Download Cleanest.exe**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [All releases](https://github.com/MEGACOSMOS/Cleanest/releases)
+[**Download Cleanest**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe) · [All releases](https://github.com/MEGACOSMOS/Cleanest/releases)
 
 **English** ·
 [Deutsch](docs/README.de.md) ·
@@ -61,6 +61,8 @@ It searches the keys of the current user and of the whole PC (`HKCU` and `HKLM`)
   before.
 - **Old entries too.** At any time, the Cleanup page finds the entries of apps that no longer exist,
   as well as abandoned folders and broken shortcuts.
+- **Folders too.** The app's own folders in Program Files, AppData, ProgramData, Common Files and
+  Temp go as well, and so do those that end up empty around them, such as the one of its publisher.
 
 ## Silent from start to finish
 
@@ -99,20 +101,28 @@ WinGet, Microsoft Store, Scoop and Chocolatey, and any app that declares its own
 
 ## Install
 
-1. You need Windows 11 (x64) with the [Windows App
-   Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 or later.
-2. Download
-   [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe)
-   and open it. It is a single file, with no installer.
+1. Download
+   [`Cleanest-Setup.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest-Setup.exe)
+   and open it. You need Windows 11 (x64).
+2. Choose **Install**. Windows asks for permission once.
 
-The zip in each [release](https://github.com/MEGACOSMOS/Cleanest/releases) also has the command line
-tool.
+Cleanest is installed for everyone who uses the PC, in `C:\Program Files\Cleanest`. It gets a
+shortcut in the Start menu, an entry in Settings › Apps to uninstall it, and the `cleanest-cli`
+command in every new terminal. If you have version 0.2 or earlier, it is replaced and your settings
+stay.
+
+Cleanest needs the [Windows App
+Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 or later. If it is
+missing, the installer offers to get it from Microsoft.
+
+To install without any window, for example on several PCs, run `Cleanest-Setup.exe --quiet` as
+administrator.
 
 Releases are signed with the project's own certificate. Windows does not know it, so it may warn you
 the first time. To check that a download is the original, compare its certificate:
 
 ```powershell
-(Get-AuthenticodeSignature Cleanest.exe).SignerCertificate.Thumbprint
+(Get-AuthenticodeSignature Cleanest-Setup.exe).SignerCertificate.Thumbprint
 # 91B4C3329FFE50BDED7DC2971FECC048641336D4
 ```
 
@@ -139,11 +149,10 @@ You need Rust with the `x86_64-pc-windows-gnullvm` target and
 [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw) in `~\.toolchains`.
 
 ```powershell
-scripts\build.ps1            # release build in dist\
+scripts\build.ps1            # the installer, in dist\release\
 scripts\build.ps1 -Demo      # opens with made-up data, without touching the PC
 scripts\build.ps1 -Test      # tests and clippy
-scripts\build.ps1 -Package   # signed release files, after scripts\sign.ps1 -Create
-scripts\install.ps1          # installs the build for the current user
+scripts\build.ps1 -Package   # the same, signed, after scripts\sign.ps1 -Create
 ```
 
 | Crate | What it does |
@@ -151,6 +160,7 @@ scripts\install.ps1          # installs the build for the current user
 | [`cleanest-core`](crates/cleanest-core) | The engine: finds and uninstalls apps, finds and removes leftovers. No interface. |
 | [`cleanest-app`](crates/cleanest-app) | The WinUI 3 interface, with [`windows-reactor`](https://crates.io/crates/windows-reactor). |
 | [`cleanest-cli`](crates/cleanest-cli) | The command line, on the same engine. |
+| [`cleanest-setup`](crates/cleanest-setup) | The installer and the uninstaller. |
 
 ## License
 
