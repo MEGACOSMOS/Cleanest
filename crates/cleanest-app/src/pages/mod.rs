@@ -1,5 +1,6 @@
 mod apps;
 mod cleanup;
+mod dock;
 mod flow;
 mod licenses;
 mod settings;
@@ -47,6 +48,16 @@ pub fn window(shell: &Shell, context: &mut Context) -> View {
         Page::Licenses => licenses::page(shell, context),
     };
 
+    // The dock has room of its own, so it never covers what a page has at the bottom. It spans the
+    // page too, or it would be cut off while it slides out.
+    let dock_height = if shell.dock_open() { dock::HEIGHT } else { 0.0 };
+    let content = Grid::new()
+        .rows([GridLength::STAR, GridLength::Pixel(dock_height)])
+        .children((
+            theme::animated(shell.page.tag(), page),
+            dock::dock(shell, context).grid_row_span(2),
+        ));
+
     let escape = context.callback(|()| Message::Escape);
     let refresh = context.callback(|()| Message::Refresh);
     let root = Grid::new()
@@ -74,7 +85,7 @@ pub fn window(shell: &Shell, context: &mut Context) -> View {
                     .on_selected_tag_changed(context.callback(|tag: Option<Rc<str>>| {
                         Message::Navigate(tag.map(|tag| tag.to_string()))
                     }))
-                    .content(theme::animated(shell.page.tag(), page)),
+                    .content(content),
                 notice(shell, context),
             )),
         ));
@@ -280,11 +291,13 @@ fn notice(shell: &Shell, context: &Context) -> Border {
         Page::Flow | Page::Cleanup => true,
         Page::Startup | Page::Settings | Page::Licenses => false,
     };
-    let offset = match (shell.notice_open, raised) {
-        (false, _) => 72.0,
-        (true, true) => -60.0,
-        (true, false) => 0.0,
-    };
+    let mut offset = if raised { -60.0 } else { 0.0 };
+    if shell.dock_open() {
+        offset -= dock::HEIGHT - 20.0;
+    }
+    if !shell.notice_open {
+        offset = 72.0;
+    }
     floating(shell, shell.notice_open)
         .translation(0.0, offset)
         .margin(Thickness::new(24.0, 0.0, 24.0, 24.0))

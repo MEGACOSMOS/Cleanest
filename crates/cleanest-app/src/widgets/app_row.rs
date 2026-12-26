@@ -88,34 +88,23 @@ impl Component for AppRow {
         let size = app
             .size
             .map_or_else(|| "–".to_string(), |size| lang.size(size));
-        let toggle = act(Action::Toggle);
 
         let content = Grid::new()
             .columns([
-                GridLength::Pixel(36.0),
                 GridLength::Pixel(48.0),
                 GridLength::STAR,
                 GridLength::Pixel(if input.compact { 0.0 } else { 110.0 }),
                 GridLength::Pixel(96.0),
             ])
             .children((
-                CheckBox::new()
-                    .min_width(0.0)
-                    .width(28.0)
-                    .vertical_alignment(VerticalAlignment::Center)
-                    .automation_name(&app.name)
-                    .is_enabled(!app.protected)
-                    .is_checked(input.selected)
-                    .on_click(toggle),
                 Border::new()
-                    .grid_column(1)
                     .width(32.0)
                     .height(32.0)
                     .horizontal_alignment(HorizontalAlignment::Left)
                     .vertical_alignment(VerticalAlignment::Center)
                     .content(app_icon(input.icon.as_ref(), 32.0)),
                 StackPanel::new()
-                    .grid_column(2)
+                    .grid_column(1)
                     .spacing(1.0)
                     .vertical_alignment(VerticalAlignment::Center)
                     .children((theme::row(8.0).children(heading), theme::caption(details))),
@@ -124,10 +113,10 @@ impl Component for AppRow {
                         .map(|date| lang.format_date(date))
                         .unwrap_or_default(),
                 )
-                .grid_column(3)
+                .grid_column(2)
                 .vertical_alignment(VerticalAlignment::Center),
                 StackPanel::new()
-                    .grid_column(4)
+                    .grid_column(3)
                     .spacing(5.0)
                     .vertical_alignment(VerticalAlignment::Center)
                     .children((
@@ -183,12 +172,24 @@ impl Component for AppRow {
             .children((
                 Button::new()
                     .height(HEIGHT)
-                    .padding(Thickness::new(12.0, 0.0, 16.0, 0.0))
+                    .padding(Thickness::new(48.0, 0.0, 16.0, 0.0))
                     .horizontal_alignment(HorizontalAlignment::Stretch)
                     .horizontal_content_alignment(HorizontalAlignment::Stretch)
                     .automation_name(&app.name)
                     .on_click(act(Action::Open))
                     .content(content),
+                // On top of the button, not in it: a button passes its state on to the animated
+                // icons it contains, and hovering over the row would draw the check mark.
+                CheckBox::new()
+                    .min_width(0.0)
+                    .width(28.0)
+                    .margin(Thickness::new(13.0, 0.0, 0.0, 0.0))
+                    .horizontal_alignment(HorizontalAlignment::Left)
+                    .vertical_alignment(VerticalAlignment::Center)
+                    .automation_name(&app.name)
+                    .is_enabled(!app.protected)
+                    .is_checked(input.selected)
+                    .on_click(act(Action::Toggle)),
                 Border::new()
                     .width(3.0)
                     .height(24.0)

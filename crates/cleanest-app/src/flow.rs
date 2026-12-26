@@ -95,6 +95,8 @@ pub struct Flow {
     left_behind: u64,
     /// Set shortly after the last stage appears, to animate it.
     pub celebrated: bool,
+    /// Whether the summary was seen, or its place in the dock was closed.
+    pub seen: bool,
 }
 
 impl Flow {
@@ -111,11 +113,22 @@ impl Flow {
             report: Report::default(),
             left_behind: 0,
             celebrated: false,
+            seen: false,
         }
     }
 
     pub fn is_busy(&self) -> bool {
         self.stage == Stage::Running || self.cleanup.cleaning.is_some()
+    }
+
+    /// Whether it is worth following from the other pages: from the start until the summary is
+    /// seen.
+    pub fn is_docked(&self) -> bool {
+        match self.stage {
+            Stage::Review => false,
+            Stage::Running | Stage::Leftovers => true,
+            Stage::Done => !self.seen,
+        }
     }
 
     pub fn apply(&mut self, event: Event) {
@@ -132,6 +145,15 @@ impl Flow {
             .iter()
             .filter(|state| matches!(state, ItemState::Finished(_)))
             .count()
+    }
+
+    /// Applications whose uninstaller is at work. The silent ones can be several.
+    pub fn running(&self) -> impl Iterator<Item = &Arc<App>> {
+        self.apps
+            .iter()
+            .zip(&self.states)
+            .filter(|(_, state)| **state == ItemState::Running)
+            .map(|(app, _)| app)
     }
 
     pub fn removed(&self) -> impl Iterator<Item = &Arc<App>> {
@@ -267,6 +289,24 @@ mod tests {
         flow.report.freed = 35;
         assert_eq!((flow.freed(true), flow.recycled(true)), (70, 35));
         assert_eq!((flow.freed(false), flow.recycled(false)), (105, 0));
+    }
+
+    #[test]
+    fn docked_from_the_start_until_the_summary_is_seen() {
+        let app = |id: &str| Arc::new(App::new(id, id, Source::Desktop));
+        let mut flow = Flow::new(vec![app("1"), app("2")], true);
+        assert!(!flow.is_docked());
+        flow.stage = Stage::Running;
+        assert_eq!(flow.running().count(), 0);
+        flow.apply(Event::Started(1));
+        assert_eq!(flow.running().map(|app| app.id.as_str()).collect::<Vec<_>>(), ["2"]);
+        assert!(flow.is_docked());
+        flow.stage = Stage::Leftovers;
+        assert!(flow.is_docked());
+        flow.stage = Stage::Done;
+        assert!(flow.is_docked());
+        flow.seen = true;
+        assert!(!flow.is_docked());
     }
 
     #[test]

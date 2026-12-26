@@ -193,6 +193,7 @@ pub enum Message {
     Retry,
     Finish,
     Celebrate,
+    CloseDock,
     Elevate,
     RestartWindows,
 
@@ -353,9 +354,7 @@ impl Component for Shell {
                         .collect();
                     self.review();
                 }
-                if self.page == Page::Cleanup && !self.orphans_loaded {
-                    self.find_orphans(context);
-                }
+                self.reload_orphans(context);
             }
             Message::Feed(feed, batch) => {
                 for item in batch {
@@ -437,6 +436,11 @@ impl Component for Shell {
             Message::Celebrate => {
                 if let Some(flow) = &mut self.flow {
                     flow.celebrated = true;
+                }
+            }
+            Message::CloseDock => {
+                if let Some(flow) = &mut self.flow {
+                    flow.seen = true;
                 }
             }
             Message::Elevate => self.elevate(context),
@@ -559,6 +563,11 @@ impl Shell {
             || (self.page == Page::Startup && self.startup.is_none())
     }
 
+    /// Whether the dock shows the uninstallation, because its own page is not open.
+    pub fn dock_open(&self) -> bool {
+        self.page != Page::Flow && self.flow.as_ref().is_some_and(Flow::is_docked)
+    }
+
     pub fn window_icon(&self) -> Option<&str> {
         self.window_icon.as_deref()
     }
@@ -593,6 +602,11 @@ impl Shell {
             return;
         }
         self.page = page;
+        if page == Page::Flow
+            && let Some(flow) = &mut self.flow
+        {
+            flow.seen = flow.stage == Stage::Done;
+        }
         if page == Page::Startup && self.startup.is_none() {
             self.load_startup(context);
         }
@@ -727,6 +741,7 @@ impl Shell {
             Feed::Scanned(apps, items) => {
                 self.set_apps(apps, context);
                 self.orphans_loaded = false;
+                self.reload_orphans(context);
                 if let Some(flow) = &mut self.flow {
                     flow.searching = false;
                     let any = !items.is_empty();
@@ -758,6 +773,7 @@ impl Shell {
                 } else {
                     self.cleanup.retain_failed(&report);
                     self.report_cleanup(&report, context);
+                    self.reload_orphans(context);
                 }
             }
         }
@@ -884,6 +900,7 @@ impl Shell {
         if let Some(flow) = &mut self.flow {
             flow.stage = Stage::Done;
             flow.celebrated = false;
+            flow.seen = self.page == Page::Flow;
             self.celebrate_timer =
                 Some(context.set_timeout(Duration::from_millis(80), Message::Celebrate));
         }
@@ -912,6 +929,13 @@ impl Shell {
         // Declining the prompt just keeps this window open.
         if process::restart_elevated(args).is_ok() {
             _ = context.close_window();
+        }
+    }
+
+    /// Looks again if the open page shows a list that an uninstallation made out of date.
+    fn reload_orphans(&mut self, context: &ComponentContext<Self>) {
+        if self.page == Page::Cleanup && !self.orphans_loaded {
+            self.find_orphans(context);
         }
     }
 
