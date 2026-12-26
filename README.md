@@ -4,53 +4,104 @@
 
 # Cleanest
 
-**A bulk uninstaller for Windows 11 that finishes the job.**
+**A bulk uninstaller for Windows 11 that cleans the registry too.**
 
-Pick the apps, press Uninstall once, and Cleanest removes them, finds what they left behind and cleans it.
+Pick the apps and press Uninstall once. Cleanest removes them silently whenever it can, finds the
+files and registry entries they left behind, and cleans those too, with a backup.
 
 [**Download Cleanest.exe**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [All releases](https://github.com/MEGACOSMOS/Cleanest/releases)
+
+**English** ·
+[Deutsch](docs/README.de.md) ·
+[Español](docs/README.es.md) ·
+[Français](docs/README.fr.md) ·
+[Italiano](docs/README.it.md) ·
+[Nederlands](docs/README.nl.md) ·
+[Polski](docs/README.pl.md) ·
+[Português (Brasil)](docs/README.pt-BR.md) ·
+[Português (Portugal)](docs/README.pt-PT.md) ·
+[Русский](docs/README.ru.md) ·
+[日本語](docs/README.ja.md) ·
+[简体中文](docs/README.zh-CN.md)
 
 ![The app list with three apps selected](docs/apps.png)
 
 </div>
 
-## Features
+## Registry cleanup after every uninstall
 
-- **Many apps at once.** Silent uninstallers run first and in parallel when that is safe. Those that
-  can only show a wizard are left for the end, one at a time.
-- **One window.** Reviewing, following, checking leftovers and seeing the result are steps of the
-  same page, not a pile of pop-ups.
+Many uninstallers delete the program and leave its keys in the registry. Before removing an app,
+Cleanest takes note of its folder, programs and shortcuts. When the uninstaller ends, it searches
+the registry for what stayed:
+
+| Where | What it finds |
+| --- | --- |
+| `Software\<App>`, `Software\<Publisher>\<App>` | The app's own settings, under its name or its publisher's |
+| `…\CurrentVersion\Uninstall` | The entry that keeps a removed app in the list of installed apps |
+| `…\CurrentVersion\App Paths` | Commands that open programs from the removed folder |
+| `…\CurrentVersion\Run`, `RunOnce` | Startup entries that point to the removed folder |
+| `…\FirewallPolicy\FirewallRules` | Windows Firewall rules for programs in the removed folder |
+| `…\AppCompatFlags`, `…\MuiCache` | Compatibility settings and names that Windows kept for those programs |
+| `…\Microsoft\Tracing` | Tracing keys created for the app's programs |
+
+It searches the keys of the current user and of the whole PC (`HKCU` and `HKLM`), including those of
+32-bit programs (`WOW6432Node`).
+
+![Leftovers of a removed app, with four registry entries marked as safe](docs/registry.png)
+
+- **You see why.** Each key is marked Safe, Likely or Unsure, depending on what ties it to the app:
+  its name, its publisher or a path into the removed folder. The mark goes down when another
+  installed app shares that name or publisher. Only the safe ones come selected, and pointing at a
+  line shows the reasons.
+- **Backup before removing.** Each key is first exported to a `.reg` file, in a dated folder in
+  `%LOCALAPPDATA%\Cleanest\Backups`. If the export fails, the key stays where it is.
+- **Windows' own keys are off limits.** Keys shared by Windows or by several apps are never deleted.
+  Inside them, Cleanest only removes the entries of that app, and checks each one again right
+  before.
+- **Old entries too.** At any time, the Cleanup page finds the entries of apps that no longer exist,
+  as well as abandoned folders and broken shortcuts.
+
+## Silent from start to finish
+
+Cleanest recognizes how each uninstaller was made and runs it with its silent switches, so no wizard
+opens. Before starting, you see which apps are removed silently and which are not.
+
+![Review of three apps, all silent: no window will open](docs/review.png)
+
+It recognizes Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
+WinGet, Microsoft Store, Scoop and Chocolatey, and any app that declares its own silent command.
+
+- **Many at once.** Silent uninstallers run in parallel when that is safe, and you choose how many.
+- **Cleaning is silent too.** Files go to the Recycle Bin, and registry entries are backed up and
+  removed, without any dialog. Windows only asks when something does not fit in the Recycle Bin.
 - **One permission prompt.** Cleanest opens as administrator, so Windows asks once instead of once
-  per app. If you decline it still opens, and you can turn this off in Settings.
-- **Careful with leftovers.** Each folder, shortcut and registry key gets a confidence level, and
-  only the safe ones come selected. Files go to the Recycle Bin and registry keys are exported to a
-  `.reg` file before they are removed.
+  per app. You can turn this off in Settings.
+- **The rest at the end.** Uninstallers without a silent mode run last, one at a time.
+- **From the command line.** This uninstalls an app and cleans its safe leftovers, files and
+  registry, without asking for confirmation. Use a terminal opened as administrator:
+
+  ```powershell
+  cleanest-cli uninstall "App name" --clean --yes
+  ```
+
+## Also
+
 - **Finds more than Settings does.** Programs in the registry, Microsoft Store, Steam, Scoop,
   Chocolatey, and programs that Windows does not know about.
-- **Startup and cleanup.** Turn off what starts with Windows, and find abandoned folders, broken
-  shortcuts and entries of apps that no longer exist.
+- **One window.** Reviewing, following, checking leftovers and seeing the result are steps of the
+  same page, not a pile of pop-ups.
+- **Startup.** See what starts with Windows and turn off what you do not need.
 - **Made for Windows 11.** Native WinUI 3, light and dark, with smooth animations.
 
-| | |
-| --- | --- |
-| ![Leftovers, each with a confidence level](docs/leftovers.png) | ![The result: apps removed, leftovers cleaned and space freed](docs/done.png) |
 | ![Details of an app, in the light theme](docs/details.png) | ![Programs that start with Windows](docs/startup.png) |
-
-## Languages
-
-English, Deutsch, Español, Français, Italiano, Nederlands, Polski, Português (Brasil), Português
-(Portugal), Русский, 日本語 and 简体中文. Cleanest follows the language of Windows, and you can choose
-another in Settings.
-
-Found a sentence that sounds wrong? Each language is one file in
-[`crates/cleanest-app/src/lang`](crates/cleanest-app/src/lang), and corrections are welcome.
+| --- | --- |
 
 ## Install
 
-1. You need Windows 11 (x64) with the
-   [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 or
-   later.
-2. Download [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe)
+1. You need Windows 11 (x64) with the [Windows App
+   Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 or later.
+2. Download
+   [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe)
    and open it. It is a single file, with no installer.
 
 The zip in each [release](https://github.com/MEGACOSMOS/Cleanest/releases) also has the command line
@@ -74,6 +125,13 @@ cleanest-cli leftovers
 cleanest-cli startup
 ```
 
+## Languages
+
+The app speaks twelve languages. It follows that of Windows, and you can choose another in Settings.
+Found a sentence that sounds wrong, in the app or here? Corrections are welcome as a pull request:
+each language of the app is one file in
+[`crates/cleanest-app/src/lang`](crates/cleanest-app/src/lang).
+
 ## Build
 
 You need Rust with the `x86_64-pc-windows-gnullvm` target and
@@ -93,12 +151,11 @@ scripts\install.ps1          # installs the build for the current user
 | [`cleanest-app`](crates/cleanest-app) | The WinUI 3 interface, with [`windows-reactor`](https://crates.io/crates/windows-reactor). |
 | [`cleanest-cli`](crates/cleanest-cli) | The command line, on the same engine. |
 
-Settings and registry backups are kept in `%LOCALAPPDATA%\Cleanest`.
-
 ## License
 
 [Apache License 2.0](LICENSE). The licenses of the components in the app are in
 [THIRD-PARTY.txt](THIRD-PARTY.txt), and in the app under Settings › Licenses.
 
-Cleanest is a fork of [Bulk Crap Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller)
-by Marcin Szeniak, rewritten from scratch in Rust.
+Cleanest is a fork of [Bulk Crap
+Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller) by Marcin Szeniak, rewritten
+from scratch in Rust.

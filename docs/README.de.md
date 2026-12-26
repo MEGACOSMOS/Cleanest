@@ -1,0 +1,153 @@
+<div align="center">
+
+<img src="../assets/cleanest.png" width="96" alt="">
+
+# Cleanest
+
+**Ein Massen-Deinstallationsprogramm für Windows 11, das auch die Registrierung bereinigt.**
+
+Wählen Sie die Apps aus und klicken Sie einmal auf Deinstallieren. Cleanest entfernt sie still, wann
+immer es geht, findet zurückgelassene Dateien und Registrierungseinträge und bereinigt auch diese,
+mit Sicherung.
+
+[**Cleanest.exe herunterladen**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [Alle Versionen](https://github.com/MEGACOSMOS/Cleanest/releases)
+
+[English](../README.md) ·
+**Deutsch** ·
+[Español](README.es.md) ·
+[Français](README.fr.md) ·
+[Italiano](README.it.md) ·
+[Nederlands](README.nl.md) ·
+[Polski](README.pl.md) ·
+[Português (Brasil)](README.pt-BR.md) ·
+[Português (Portugal)](README.pt-PT.md) ·
+[Русский](README.ru.md) ·
+[日本語](README.ja.md) ·
+[简体中文](README.zh-CN.md)
+
+![Die App-Liste mit drei ausgewählten Apps](apps.png)
+
+</div>
+
+## Bereinigung der Registrierung nach jeder Deinstallation
+
+Viele Deinstallationsprogramme löschen das Programm und lassen seine Schlüssel in der Registrierung
+zurück. Bevor eine App entfernt wird, merkt sich Cleanest ihren Ordner, ihre Programme und ihre
+Verknüpfungen. Danach durchsucht es die Registrierung nach dem, was geblieben ist:
+
+| Wo | Was es findet |
+| --- | --- |
+| `Software\<App>`, `Software\<Publisher>\<App>` | Die Einstellungen der App, unter ihrem Namen oder dem ihres Herausgebers |
+| `…\CurrentVersion\Uninstall` | Den Eintrag, der eine entfernte App in der Liste der installierten Apps hält |
+| `…\CurrentVersion\App Paths` | Befehle, die Programme aus dem entfernten Ordner öffnen |
+| `…\CurrentVersion\Run`, `RunOnce` | Autostart-Einträge, die auf den entfernten Ordner zeigen |
+| `…\FirewallPolicy\FirewallRules` | Regeln der Windows-Firewall für Programme im entfernten Ordner |
+| `…\AppCompatFlags`, `…\MuiCache` | Kompatibilitätseinstellungen und Namen, die Windows für diese Programme gespeichert hat |
+| `…\Microsoft\Tracing` | Ablaufverfolgungsschlüssel, die für die Programme der App angelegt wurden |
+
+Durchsucht werden die Schlüssel des aktuellen Benutzers und des ganzen PCs (`HKCU` und `HKLM`), auch
+die der 32-Bit-Programme (`WOW6432Node`).
+
+![Reste einer entfernten App, mit vier als sicher markierten Registrierungseinträgen](registry.png)
+
+- **Sie sehen, warum.** Jeder Schlüssel wird als Sicher, Wahrscheinlich oder Unsicher eingestuft, je
+  nachdem, was ihn mit der App verbindet: ihr Name, ihr Herausgeber oder ein Pfad im entfernten
+  Ordner. Die Stufe sinkt, wenn eine andere installierte App denselben Namen oder Herausgeber hat.
+  Nur die sicheren sind vorausgewählt, und wenn Sie auf eine Zeile zeigen, sehen Sie die Gründe.
+- **Erst sichern, dann entfernen.** Jeder Schlüssel wird zuerst in eine `.reg`-Datei exportiert, in
+  einen Ordner mit Datum unter `%LOCALAPPDATA%\Cleanest\Backups`. Schlägt der Export fehl, bleibt
+  der Schlüssel, wo er ist.
+- **Die Schlüssel von Windows sind tabu.** Schlüssel, die sich Windows oder mehrere Apps teilen,
+  werden nie gelöscht. Darin entfernt Cleanest nur die Einträge dieser App und prüft jeden
+  unmittelbar davor noch einmal.
+- **Auch alte Einträge.** Die Seite Bereinigung findet jederzeit Einträge von Apps, die es nicht
+  mehr gibt, sowie verwaiste Ordner und defekte Verknüpfungen.
+
+## Still von Anfang bis Ende
+
+Cleanest erkennt, womit ein Deinstallationsprogramm erstellt wurde, und startet es mit den passenden
+stillen Parametern, sodass sich kein Assistent öffnet. Vor dem Start sehen Sie, welche Apps still
+entfernt werden und welche nicht.
+
+![Prüfung von drei Apps, alle still: Es öffnet sich kein Fenster](review.png)
+
+Erkannt werden Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
+WinGet, Microsoft Store, Scoop und Chocolatey sowie jede App, die einen eigenen stillen Befehl
+angibt.
+
+- **Mehrere gleichzeitig.** Stille Deinstallationen laufen parallel, wenn das sicher ist, und Sie
+  bestimmen, wie viele.
+- **Auch die Bereinigung ist still.** Dateien kommen in den Papierkorb, Registrierungseinträge
+  werden gesichert und entfernt, ganz ohne Dialogfeld. Windows fragt nur, wenn etwas nicht in den
+  Papierkorb passt.
+- **Eine einzige Nachfrage.** Cleanest öffnet sich als Administrator, daher fragt Windows einmal und
+  nicht bei jeder App. In den Einstellungen lässt sich das abschalten.
+- **Der Rest zum Schluss.** Deinstallationsprogramme ohne stillen Modus laufen zuletzt, eines nach
+  dem anderen.
+- **Über die Befehlszeile.** Dieser Befehl deinstalliert eine App und bereinigt ihre sicheren Reste,
+  Dateien und Registrierung, ohne Bestätigung. Verwenden Sie ein als Administrator geöffnetes
+  Terminal:
+
+  ```powershell
+  cleanest-cli uninstall "Name der App" --clean --yes
+  ```
+
+## Außerdem
+
+- **Findet mehr als die Windows-Einstellungen.** Programme aus der Registrierung, Microsoft Store,
+  Steam, Scoop, Chocolatey und Programme, die Windows nicht kennt.
+- **Ein Fenster.** Prüfen, verfolgen, Reste ansehen und das Ergebnis lesen sind Schritte derselben
+  Seite, kein Stapel von Pop-ups.
+- **Autostart.** Sehen Sie, was mit Windows startet, und schalten Sie ab, was Sie nicht brauchen.
+- **Für Windows 11 gemacht.** Natives WinUI 3, hell und dunkel, mit flüssigen Animationen.
+
+| ![Details einer App im hellen Design](details.png) | ![Programme, die mit Windows starten](startup.png) |
+| --- | --- |
+
+## Installieren
+
+1. Sie brauchen Windows 11 (x64) mit der [Windows App
+   Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 oder neuer.
+2. Laden Sie
+   [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe)
+   herunter und öffnen Sie die Datei. Es ist eine einzige Datei, ohne Installationsprogramm.
+
+Das Zip-Archiv jeder [Version](https://github.com/MEGACOSMOS/Cleanest/releases) enthält auch das
+Befehlszeilenprogramm.
+
+Die Versionen sind mit dem eigenen Zertifikat des Projekts signiert. Windows kennt es nicht und
+warnt deshalb möglicherweise beim ersten Mal. Ob ein Download das Original ist, zeigt der Vergleich
+des Zertifikats:
+
+```powershell
+(Get-AuthenticodeSignature Cleanest.exe).SignerCertificate.Thumbprint
+# 91B4C3329FFE50BDED7DC2971FECC048641336D4
+```
+
+## Befehlszeile
+
+```powershell
+cleanest-cli list --json
+cleanest-cli uninstall "Name der App"                 # zeigt nur, was es tun würde
+cleanest-cli uninstall "Name der App" --clean --yes   # deinstalliert und bereinigt die sicheren Reste
+cleanest-cli leftovers
+cleanest-cli startup
+```
+
+## Sprachen
+
+Die App spricht zwölf Sprachen. Sie folgt der von Windows, und in den Einstellungen können Sie eine
+andere wählen. Klingt ein Satz falsch, in der App oder hier? Korrekturen sind als Pull Request
+willkommen: Jede Sprache der App ist eine Datei in
+[`crates/cleanest-app/src/lang`](../crates/cleanest-app/src/lang).
+
+## Lizenz
+
+[Apache License 2.0](../LICENSE). Die Lizenzen der Komponenten der App stehen in
+[THIRD-PARTY.txt](../THIRD-PARTY.txt) und in der App unter Einstellungen › Lizenzen.
+
+Cleanest ist ein Fork von [Bulk Crap
+Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller) von Marcin Szeniak, von Grund
+auf neu geschrieben in Rust.
+
+Wie Sie Cleanest aus dem Quellcode erstellen, steht in der [englischen README](../README.md#build).

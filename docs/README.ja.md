@@ -1,0 +1,115 @@
+<div align="center">
+
+<img src="../assets/cleanest.png" width="96" alt="">
+
+# Cleanest
+
+**レジストリまできれいにする、Windows 11 用の一括アンインストーラーです。**
+
+アプリを選んで、[アンインストール] を 1 回押すだけです。Cleanest は可能な限りサイレントでアプリを削除し、残されたファイルとレジストリ項目を見つけて、バックアップを取ってから削除します。
+
+[**Cleanest.exe をダウンロード**](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) · [すべてのバージョン](https://github.com/MEGACOSMOS/Cleanest/releases)
+
+[English](../README.md) ·
+[Deutsch](README.de.md) ·
+[Español](README.es.md) ·
+[Français](README.fr.md) ·
+[Italiano](README.it.md) ·
+[Nederlands](README.nl.md) ·
+[Polski](README.pl.md) ·
+[Português (Brasil)](README.pt-BR.md) ·
+[Português (Portugal)](README.pt-PT.md) ·
+[Русский](README.ru.md) ·
+**日本語** ·
+[简体中文](README.zh-CN.md)
+
+![3 つのアプリを選択したアプリの一覧](apps.png)
+
+</div>
+
+## アンインストールのたびにレジストリをクリーンアップ
+
+多くのアンインストーラーは、プログラムを削除してもレジストリ キーを残します。Cleanest はアプリを削除する前に、フォルダー、プログラム、ショートカットを記録します。アンインストーラーが終了すると、レジストリに残ったものを探します。
+
+| 場所 | 見つかるもの |
+| --- | --- |
+| `Software\<App>`, `Software\<Publisher>\<App>` | アプリ自身の設定 (アプリ名または発行元名のキー) |
+| `…\CurrentVersion\Uninstall` | 削除したアプリを、インストール済みアプリの一覧に残してしまう項目 |
+| `…\CurrentVersion\App Paths` | 削除したフォルダーのプログラムを開くコマンド |
+| `…\CurrentVersion\Run`, `RunOnce` | 削除したフォルダーを指すスタートアップ項目 |
+| `…\FirewallPolicy\FirewallRules` | 削除したフォルダーのプログラムに対する Windows ファイアウォールの規則 |
+| `…\AppCompatFlags`, `…\MuiCache` | それらのプログラムについて Windows が保存した互換性設定と名前 |
+| `…\Microsoft\Tracing` | アプリのプログラム用に作られたトレース キー |
+
+現在のユーザーと PC 全体のキー (`HKCU` と `HKLM`) を検索します。32 ビット プログラムのキー (`WOW6432Node`) も対象です。
+
+![削除したアプリの残存項目。4 つのレジストリ項目が安全と表示されています](registry.png)
+
+- **理由がわかります**。各キーには「安全」「おそらく安全」「不明」のいずれかが付きます。判断の材料は、アプリの名前、発行元、削除したフォルダー内のパスです。インストール済みの別のアプリと名前や発行元が同じ場合は、評価が下がります。最初から選択されるのは安全なものだけで、行にポインターを合わせると理由が表示されます。
+- **削除の前にバックアップ**。各キーは、まず `.reg` ファイルに書き出されます。保存先は `%LOCALAPPDATA%\Cleanest\Backups` にある日付付きのフォルダーです。書き出しに失敗したキーは削除されません。
+- **Windows のキーには触れません**。Windows や複数のアプリが共有するキーは、決して削除しません。その中では該当するアプリの項目だけを削除し、直前にもう一度確認します。
+- **古い項目も**。[クリーンアップ] ページでは、すでに存在しないアプリの項目を、放置されたフォルダーやリンク切れのショートカットと一緒にいつでも探せます。
+
+## 最初から最後までサイレント
+
+Cleanest はアンインストーラーの種類を判別し、それに合ったサイレント オプションで実行するので、ウィザードは開きません。どのアプリがサイレントで削除され、どのアプリがそうでないかは、開始前にわかります。
+
+![3 つのアプリの確認画面。すべてサイレントで、ウィンドウは開きません](review.png)
+
+Windows Installer、WiX、Inno Setup、NSIS、Squirrel、InstallBuilder、Chromium、NVIDIA、WinGet、Microsoft Store、Scoop、Chocolatey と、独自のサイレント コマンドを登録しているアプリに対応しています。
+
+- **まとめて実行**。サイレントのアンインストーラーは、安全な場合に並行して実行されます。同時に実行する数は選べます。
+- **クリーンアップもサイレント**。ファイルはごみ箱に移動し、レジストリ項目はバックアップしてから削除します。ダイアログは表示されません。ごみ箱に入りきらないものがある場合だけ、Windows が確認します。
+- **許可の確認は 1 回だけ**。Cleanest は管理者として開くため、Windows の確認はアプリごとではなく 1 回で済みます。この動作は [設定] でオフにできます。
+- **残りは最後に**。サイレント モードのないアンインストーラーは、最後に 1 つずつ実行されます。
+- **コマンド ラインから**。次のコマンドは、確認なしでアプリをアンインストールし、安全な残存項目 (ファイルとレジストリ) を削除します。管理者として開いたターミナルで実行してください。
+
+  ```powershell
+  cleanest-cli uninstall "アプリ名" --clean --yes
+  ```
+
+## そのほか
+
+- **Windows の [設定] より多くを検出**。レジストリのプログラム、Microsoft Store、Steam、Scoop、Chocolatey に加え、Windows が認識していないプログラムも見つけます。
+- **ウィンドウは 1 つ**。確認、進行状況、残存項目のチェック、結果の表示は、同じページの手順です。ポップアップが重なることはありません。
+- **スタートアップ**。Windows と同時に起動するものを確認し、不要なものをオフにできます。
+- **Windows 11 のために**。ネイティブの WinUI 3。ライトとダークに対応し、アニメーションも滑らかです。
+
+| ![アプリの詳細 (ライト テーマ)](details.png) | ![Windows と同時に起動するプログラム](startup.png) |
+| --- | --- |
+
+## インストール
+
+1. Windows 11 (x64) と [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 2.6 以降が必要です。
+2. [`Cleanest.exe`](https://github.com/MEGACOSMOS/Cleanest/releases/latest/download/Cleanest.exe) をダウンロードして開きます。ファイルは 1 つだけで、インストーラーはありません。
+
+各[バージョン](https://github.com/MEGACOSMOS/Cleanest/releases)の zip には、コマンド ライン ツールも入っています。
+
+各バージョンは、このプロジェクト独自の証明書で署名されています。Windows はこの証明書を認識していないため、初回に警告が表示されることがあります。ダウンロードしたファイルが本物かどうかは、証明書を比べて確認できます。
+
+```powershell
+(Get-AuthenticodeSignature Cleanest.exe).SignerCertificate.Thumbprint
+# 91B4C3329FFE50BDED7DC2971FECC048641336D4
+```
+
+## コマンド ライン
+
+```powershell
+cleanest-cli list --json
+cleanest-cli uninstall "アプリ名"                 # 実行内容を表示するだけ
+cleanest-cli uninstall "アプリ名" --clean --yes   # アンインストールして安全な残存項目を削除
+cleanest-cli leftovers
+cleanest-cli startup
+```
+
+## 言語
+
+アプリは 12 の言語に対応しています。Windows の言語に従い、[設定] で別の言語を選ぶこともできます。アプリやこのページに不自然な文があれば、プル リクエストでの修正を歓迎します。アプリの各言語は、[`crates/cleanest-app/src/lang`](../crates/cleanest-app/src/lang) にある 1 つのファイルです。
+
+## ライセンス
+
+[Apache License 2.0](../LICENSE)。アプリに含まれるコンポーネントのライセンスは [THIRD-PARTY.txt](../THIRD-PARTY.txt) と、アプリの [設定] › [ライセンス] にあります。
+
+Cleanest は、Marcin Szeniak 氏の [Bulk Crap Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller) のフォークで、Rust で一から書き直したものです。
+
+ソース コードからのビルド方法は、[英語の README](../README.md#build) をご覧ください。

@@ -108,7 +108,7 @@ fn item(target: Target, app: &str, size: u64, evidence: &[Evidence]) -> Leftover
 fn leftovers(app: &App) -> Vec<Leftover> {
     let name = app.name.as_str();
     let folder = |root: &str| Target::Folder(PathBuf::from(format!(r"C:\Demo\{root}\{name}")));
-    vec![
+    let mut items = vec![
         item(
             folder("Program Files"),
             name,
@@ -122,18 +122,46 @@ fn leftovers(app: &App) -> Vec<Leftover> {
             &[Evidence::SameName],
         ),
         item(
-            Target::Key(RegPath::new(Hive::User, format!(r"Software\{name}"))),
-            name,
-            0,
-            &[Evidence::SameName],
-        ),
-        item(
             Target::Folder(PathBuf::from(format!(r"C:\Demo\ProgramData\{} Shared", app.publisher))),
             name,
             3 * MB,
             &[Evidence::SimilarName, Evidence::InsidePublisherFolder],
         ),
-    ]
+    ];
+    // Store applications leave nothing in the registry.
+    if app.source != Source::Store {
+        let windows = r"SOFTWARE\Microsoft\Windows\CurrentVersion";
+        let program = name.replace(' ', "");
+        let user = |path: String| RegPath::new(Hive::User, path);
+        let machine = |path: String| RegPath::new(Hive::Machine, path);
+        items.extend([
+            item(
+                Target::Key(user(format!(r"Software\{}\{name}", app.publisher))),
+                name,
+                0,
+                &[Evidence::SameName, Evidence::InsidePublisherFolder],
+            ),
+            item(
+                Target::Key(machine(format!(r"{windows}\Uninstall\{name}"))),
+                name,
+                0,
+                &[Evidence::UninstallEntry],
+            ),
+            item(
+                Target::Key(machine(format!(r"{windows}\App Paths\{program}.exe"))),
+                name,
+                0,
+                &[Evidence::PointsToRemovedApp],
+            ),
+            item(
+                Target::Value(user(format!(r"{windows}\Run")), format!("{name} Update")),
+                name,
+                0,
+                &[Evidence::PointsToRemovedApp],
+            ),
+        ]);
+    }
+    items
 }
 
 pub fn orphans() -> Vec<Leftover> {
