@@ -121,14 +121,11 @@ impl RegPath {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let status = std::process::Command::new("reg.exe")
             .arg("export")
-            .arg(self.raw())
+            // Spelled out, because the file keeps this path. An export from the 32-bit view would
+            // not say so, and importing it would write to the 64-bit one.
+            .arg(self.to_string())
             .arg(file)
-            .arg("/y")
-            .arg(if self.hive == Hive::Machine32 {
-                "/reg:32"
-            } else {
-                "/reg:64"
-            })
+            .args(["/y", "/reg:64"])
             .creation_flags(CREATE_NO_WINDOW)
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
@@ -137,14 +134,6 @@ impl RegPath {
             Ok(())
         } else {
             Err(std::io::Error::other("reg export failed"))
-        }
-    }
-
-    /// The path as the API sees it, without the redirection that `Display` spells out.
-    fn raw(&self) -> String {
-        match self.hive {
-            Hive::User => format!(r"HKCU\{}", self.path),
-            Hive::Machine | Hive::Machine32 => format!(r"HKLM\{}", self.path),
         }
     }
 }
@@ -204,5 +193,25 @@ mod tests {
         assert_eq!(path.leaf(), "Contoso");
         assert_eq!(path.parent().unwrap().path, "SOFTWARE");
         assert_eq!(path.depth(), 2);
+    }
+
+    #[test]
+    fn exports_keep_the_redirected_path() {
+        let path = RegPath::new(
+            Hive::Machine32,
+            r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
+        );
+        let file = std::env::temp_dir().join(format!("cleanest-{}.reg", std::process::id()));
+        path.export(&file).unwrap();
+        let data = std::fs::read(&file).unwrap();
+        std::fs::remove_file(&file).unwrap();
+        let units = data
+            .as_chunks()
+            .0
+            .iter()
+            .map(|pair| u16::from_le_bytes(*pair))
+            .collect::<Vec<_>>();
+        let text = String::from_utf16(&units).unwrap();
+        assert!(text.contains(r"[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\"));
     }
 }

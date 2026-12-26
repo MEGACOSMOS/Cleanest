@@ -55,8 +55,8 @@ dei programmi a 32 bit (`WOW6432Node`).
   quando un'altra app installata ha lo stesso nome o autore. Solo i residui sicuri sono già
   selezionati, e puntando una riga si vedono i motivi.
 - **Copia prima di rimuovere.** Ogni chiave viene prima esportata in un file `.reg`, in una cartella
-  con la data in `%LOCALAPPDATA%\Cleanest\Backups`. Se l'esportazione non riesce, la chiave resta
-  dov'è.
+  con la data in `%LOCALAPPDATA%\Cleanest\Backups`. Apri quel file per ripristinarla. Se
+  l'esportazione non riesce, la chiave resta dov'è.
 - **Le chiavi di Windows non si toccano.** Le chiavi condivise da Windows o da più app non vengono
   mai eliminate. Al loro interno Cleanest rimuove solo le voci di quell'app, e ricontrolla ognuna
   subito prima.

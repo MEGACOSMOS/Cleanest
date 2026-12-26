@@ -54,7 +54,8 @@ programów 32-bitowych (`WOW6432Node`).
   spada, gdy inna zainstalowana aplikacja ma tę samą nazwę lub wydawcę. Zaznaczone są tylko
   bezpieczne pozycje, a po wskazaniu wiersza widać powody.
 - **Najpierw kopia.** Każdy klucz jest najpierw eksportowany do pliku `.reg`, w folderze z datą w
-  `%LOCALAPPDATA%\Cleanest\Backups`. Jeśli eksport się nie uda, klucz zostaje na miejscu.
+  `%LOCALAPPDATA%\Cleanest\Backups`. Otwórz ten plik, aby go przywrócić. Jeśli eksport się nie uda,
+  klucz zostaje na miejscu.
 - **Klucze systemu Windows są nietykalne.** Klucze wspólne dla systemu Windows lub wielu aplikacji
   nigdy nie są usuwane. Cleanest usuwa z nich tylko wpisy danej aplikacji i tuż przed usunięciem
   sprawdza każdy jeszcze raz.

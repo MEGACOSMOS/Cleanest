@@ -55,8 +55,8 @@ compris celles des programmes 32 bits (`WOW6432Node`).
   quand une autre application installée a le même nom ou le même éditeur. Seuls les éléments sûrs
   sont sélectionnés d'avance, et pointer une ligne affiche les raisons.
 - **Sauvegarde avant suppression.** Chaque clé est d'abord exportée dans un fichier `.reg`, dans un
-  dossier daté sous `%LOCALAPPDATA%\Cleanest\Backups`. Si l'exportation échoue, la clé reste en
-  place.
+  dossier daté sous `%LOCALAPPDATA%\Cleanest\Backups`. Ouvrez ce fichier pour la rétablir. Si
+  l'exportation échoue, la clé reste en place.
 - **Pas touche aux clés de Windows.** Les clés partagées par Windows ou par plusieurs applications
   ne sont jamais supprimées. À l'intérieur, Cleanest ne retire que les entrées de cette application,
   et revérifie chacune juste avant.

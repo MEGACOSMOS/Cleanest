@@ -55,8 +55,8 @@ die der 32-Bit-Programme (`WOW6432Node`).
   Ordner. Die Stufe sinkt, wenn eine andere installierte App denselben Namen oder Herausgeber hat.
   Nur die sicheren sind vorausgewählt, und wenn Sie auf eine Zeile zeigen, sehen Sie die Gründe.
 - **Erst sichern, dann entfernen.** Jeder Schlüssel wird zuerst in eine `.reg`-Datei exportiert, in
-  einen Ordner mit Datum unter `%LOCALAPPDATA%\Cleanest\Backups`. Schlägt der Export fehl, bleibt
-  der Schlüssel, wo er ist.
+  einen Ordner mit Datum unter `%LOCALAPPDATA%\Cleanest\Backups`. Öffnen Sie diese Datei, um ihn
+  wiederherzustellen. Schlägt der Export fehl, bleibt der Schlüssel, wo er ist.
 - **Die Schlüssel von Windows sind tabu.** Schlüssel, die sich Windows oder mehrere Apps teilen,
   werden nie gelöscht. Darin entfernt Cleanest nur die Einträge dieser App und prüft jeden
   unmittelbar davor noch einmal.

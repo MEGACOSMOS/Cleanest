@@ -55,8 +55,8 @@ los programas de 32 bits (`WOW6432Node`).
   otra aplicación instalada comparte ese nombre o editor. Solo los seguros vienen seleccionados, y
   al señalar una línea se ven los motivos.
 - **Copia antes de eliminar.** Cada clave se exporta primero a un archivo `.reg`, en una carpeta con
-  la fecha dentro de `%LOCALAPPDATA%\Cleanest\Backups`. Si la exportación falla, la clave se queda
-  donde está.
+  la fecha dentro de `%LOCALAPPDATA%\Cleanest\Backups`. Abre ese archivo para restaurarla. Si la
+  exportación falla, la clave se queda donde está.
 - **Las claves de Windows no se tocan.** Las claves que comparten Windows o varias aplicaciones
   nunca se borran. Dentro de ellas, Cleanest solo quita las entradas de esa aplicación, y vuelve a
   comprobar cada una justo antes.

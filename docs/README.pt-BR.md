@@ -55,7 +55,8 @@ programas de 32 bits (`WOW6432Node`).
   outro aplicativo instalado tem o mesmo nome ou fornecedor. Só os seguros vêm selecionados, e
   apontar para uma linha mostra os motivos.
 - **Backup antes de remover.** Cada chave é primeiro exportada para um arquivo `.reg`, em uma pasta
-  com a data em `%LOCALAPPDATA%\Cleanest\Backups`. Se a exportação falhar, a chave fica onde está.
+  com a data em `%LOCALAPPDATA%\Cleanest\Backups`. Abra esse arquivo para restaurá-la. Se a
+  exportação falhar, a chave fica onde está.
 - **Nas chaves do Windows ninguém mexe.** As chaves compartilhadas pelo Windows ou por vários
   aplicativos nunca são excluídas. Dentro delas, o Cleanest só remove as entradas daquele
   aplicativo, e verifica cada uma de novo logo antes.

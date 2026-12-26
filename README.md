@@ -54,7 +54,8 @@ It searches the keys of the current user and of the whole PC (`HKCU` and `HKLM`)
   installed app shares that name or publisher. Only the safe ones come selected, and pointing at a
   line shows the reasons.
 - **Backup before removing.** Each key is first exported to a `.reg` file, in a dated folder in
-  `%LOCALAPPDATA%\Cleanest\Backups`. If the export fails, the key stays where it is.
+  `%LOCALAPPDATA%\Cleanest\Backups`. Open that file to put it back. If the export fails, the key
+  stays where it is.
 - **Windows' own keys are off limits.** Keys shared by Windows or by several apps are never deleted.
   Inside them, Cleanest only removes the entries of that app, and checks each one again right
   before.

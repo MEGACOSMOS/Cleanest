@@ -54,7 +54,8 @@ Het doorzoekt de sleutels van de huidige gebruiker en van de hele pc (`HKCU` en 
   daalt als een andere geïnstalleerde app dezelfde naam of uitgever heeft. Alleen de veilige zijn
   vooraf geselecteerd, en als je een regel aanwijst, zie je de redenen.
 - **Eerst een back-up.** Elke sleutel wordt eerst geëxporteerd naar een `.reg`-bestand, in een map
-  met de datum in `%LOCALAPPDATA%\Cleanest\Backups`. Mislukt de export, dan blijft de sleutel staan.
+  met de datum in `%LOCALAPPDATA%\Cleanest\Backups`. Open dat bestand om hem terug te zetten.
+  Mislukt de export, dan blijft de sleutel staan.
 - **Van de sleutels van Windows blijft het af.** Sleutels die Windows of meerdere apps delen, worden
   nooit verwijderd. Daarbinnen verwijdert Cleanest alleen de vermeldingen van die ene app, en
   controleert het elke vermelding vlak ervoor nog eens.
