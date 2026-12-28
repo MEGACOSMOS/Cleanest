@@ -1,8 +1,8 @@
 //! One uninstallation, from review to the final summary.
 
 use cleanest_core::leftovers::{Confidence, Evidence, Leftover, Report};
-use cleanest_core::uninstall::{Control, Event, Outcome};
-use cleanest_core::{App, Installer};
+use cleanest_core::App;
+use cleanest_core::uninstall::{Control, Event, Method, Outcome};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -86,6 +86,8 @@ pub struct Flow {
     pub control: Arc<Control>,
     /// Starts as the general preference, and can be changed for this run only.
     pub quiet: bool,
+    /// How each application will be removed, so that nobody is surprised by a window.
+    pub methods: Vec<Method>,
     /// Creating the restore point, before the first uninstaller starts.
     pub preparing: bool,
     pub searching: bool,
@@ -104,6 +106,7 @@ impl Flow {
         Self {
             stage: Stage::Review,
             states: vec![ItemState::Waiting; apps.len()],
+            methods: apps.iter().map(|app| Method::of(app, quiet)).collect(),
             apps,
             control: Arc::default(),
             quiet,
@@ -115,6 +118,28 @@ impl Flow {
             celebrated: false,
             seen: false,
         }
+    }
+
+    pub fn set_quiet(&mut self, quiet: bool) {
+        self.quiet = quiet;
+        self.methods = self.apps.iter().map(|app| Method::of(app, quiet)).collect();
+    }
+
+    /// How many applications can only be removed with administrator rights.
+    pub fn needing_admin(&self) -> usize {
+        self.apps
+            .iter()
+            .zip(&self.methods)
+            .filter(|(app, method)| app.needs_admin() && **method != Method::LeftoversOnly)
+            .count()
+    }
+
+    /// Whether an uninstaller is waiting for the user.
+    pub fn follows_wizard(&self) -> bool {
+        self.states
+            .iter()
+            .zip(&self.methods)
+            .any(|(state, method)| *state == ItemState::Running && *method == Method::Window)
     }
 
     pub fn is_busy(&self) -> bool {
@@ -157,10 +182,14 @@ impl Flow {
     }
 
     pub fn removed(&self) -> impl Iterator<Item = &Arc<App>> {
+        self.finished_as(Outcome::is_gone)
+    }
+
+    fn finished_as(&self, wanted: impl Fn(&Outcome) -> bool) -> impl Iterator<Item = &Arc<App>> {
         self.apps
             .iter()
             .zip(&self.states)
-            .filter(|(_, state)| matches!(state, ItemState::Finished(outcome) if outcome.is_gone()))
+            .filter(move |(_, state)| matches!(state, ItemState::Finished(end) if wanted(end)))
             .map(|(app, _)| app)
     }
 
@@ -193,8 +222,7 @@ impl Flow {
 
     /// Applications removed by their own uninstaller, which deletes files for good.
     fn uninstalled(&self) -> impl Iterator<Item = &Arc<App>> {
-        self.removed()
-            .filter(|app| !app.broken && app.installer != Installer::Folder)
+        self.finished_as(|outcome| matches!(outcome, Outcome::Removed | Outcome::RestartNeeded))
     }
 
     /// Space available again, without what is still in the Recycle Bin.
@@ -206,34 +234,10 @@ impl Flow {
     /// Space that comes back once the Recycle Bin is emptied.
     pub fn recycled(&self, recycle: bool) -> u64 {
         let folders = self
-            .removed()
-            .filter(|app| !app.broken && app.installer == Installer::Folder)
+            .finished_as(|outcome| *outcome == Outcome::Recycled)
             .filter_map(|app| app.size)
             .sum::<u64>();
         folders + if recycle { self.report.freed } else { 0 }
-    }
-}
-
-/// How an application will be removed, so that nobody is surprised by a window.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Method {
-    Silent,
-    Window,
-    Recycle,
-    LeftoversOnly,
-}
-
-impl Method {
-    pub fn of(app: &App, quiet: bool) -> Self {
-        if app.broken {
-            Self::LeftoversOnly
-        } else if app.installer == Installer::Folder {
-            Self::Recycle
-        } else if app.installer == Installer::Msix || (quiet && app.is_quiet()) {
-            Self::Silent
-        } else {
-            Self::Window
-        }
     }
 }
 
@@ -289,6 +293,11 @@ mod tests {
         flow.report.freed = 35;
         assert_eq!((flow.freed(true), flow.recycled(true)), (70, 35));
         assert_eq!((flow.freed(false), flow.recycled(false)), (105, 0));
+
+        // Without its uninstaller, the folder is in the Recycle Bin whatever the preference.
+        flow.apply(Event::Finished(0, Outcome::Recycled));
+        flow.found(Vec::new());
+        assert_eq!((flow.freed(false), flow.recycled(false)), (35, 100));
     }
 
     #[test]

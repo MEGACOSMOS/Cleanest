@@ -72,14 +72,23 @@ opens. Before starting, you see which apps are removed silently and which are no
 ![Review of three apps, all silent: no window will open](docs/review.png)
 
 It recognizes Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
-WinGet, Microsoft Store, Scoop and Chocolatey, and any app that declares its own silent command.
+WinGet, Microsoft Store, Scoop and Chocolatey, and any app that declares its own silent command. It
+also removes Steam games, by deleting their files.
 
 - **Many at once.** Silent uninstallers run in parallel when that is safe, and you choose how many.
 - **Cleaning is silent too.** Files go to the Recycle Bin, and registry entries are backed up and
   removed, without any dialog. Windows only asks when something does not fit in the Recycle Bin.
 - **One permission prompt.** Cleanest opens as administrator, so Windows asks once instead of once
   per app. You can turn this off in Settings.
-- **The rest at the end.** Uninstallers without a silent mode run last, one at a time.
+- **Wizards are answered for you.** An uninstaller without a silent mode opens on a second Windows
+  desktop that is never shown, and Cleanest presses Next, Yes or Uninstall there. It never agrees to
+  restart Windows.
+- **It works without the uninstaller too.** If the wizard gets stuck, Cleanest closes the app, sends
+  its folder to the Recycle Bin and removes its shortcuts, services, scheduled tasks and entry in
+  the list of apps, after backing up the registry keys. It refuses to do this to antivirus, VPNs,
+  drivers and folders that may not belong to that app alone.
+- **Checked at the end.** Whatever the uninstaller says, Cleanest confirms that the app is really
+  gone.
 - **From the command line.** This uninstalls an app and cleans its safe leftovers, files and
   registry, without asking for confirmation. Use a terminal opened as administrator:
 

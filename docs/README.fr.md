@@ -76,7 +76,7 @@ applications sont supprimées en silence et lesquelles ne le sont pas.
 
 Il reconnaît Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop et Chocolatey, ainsi que toute application qui déclare sa propre
-commande silencieuse.
+commande silencieuse. Il supprime aussi les jeux Steam, en effaçant leurs fichiers.
 
 - **Plusieurs à la fois.** Les désinstallations silencieuses s'exécutent en parallèle quand c'est
   sans risque, et vous choisissez combien.
@@ -85,8 +85,16 @@ commande silencieuse.
   question que si un élément ne tient pas dans la Corbeille.
 - **Une seule demande d'autorisation.** Cleanest s'ouvre en tant qu'administrateur : Windows demande
   une fois, et non pour chaque application. Vous pouvez désactiver cela dans les Paramètres.
-- **Le reste à la fin.** Les programmes de désinstallation sans mode silencieux passent en dernier,
-  un par un.
+- **Les assistants reçoivent leurs réponses.** Un programme de désinstallation sans mode silencieux
+  s'ouvre sur un second bureau Windows qui n'est jamais affiché, et Cleanest y clique sur Suivant,
+  Oui ou Désinstaller. Il n'accepte jamais de redémarrer Windows.
+- **Il sait aussi s'en passer.** Si l'assistant reste bloqué, Cleanest ferme l'application, envoie
+  son dossier dans la Corbeille et supprime ses raccourcis, ses services, ses tâches planifiées et
+  son entrée dans la liste des applications, après avoir sauvegardé les clés du Registre. Il refuse
+  de le faire pour les antivirus, les VPN, les pilotes et les dossiers qui n'appartiennent peut-être
+  pas qu'à cette application.
+- **Vérifié à la fin.** Quoi que dise le programme de désinstallation, Cleanest confirme que
+  l'application a vraiment disparu.
 - **En ligne de commande.** Ceci désinstalle une application et nettoie ses résidus sûrs, fichiers
   et Registre, sans demander de confirmation. Utilisez un terminal ouvert en tant qu'administrateur
   :

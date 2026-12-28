@@ -79,7 +79,8 @@ pub fn uninstall(job: &Job, sender: &Sender<Feed>) {
         pause(1_400);
         let outcome = match app.installer {
             _ if app.broken => Outcome::NoUninstaller,
-            Installer::Unknown => Outcome::Cancelled,
+            Installer::Unknown if !job.options.quiet => Outcome::Cancelled,
+            Installer::Unknown | Installer::Folder => Outcome::Recycled,
             Installer::Msi => Outcome::RestartNeeded,
             _ => Outcome::Removed,
         };

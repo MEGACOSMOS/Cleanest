@@ -133,6 +133,18 @@ impl Pattern {
     }
 }
 
+/// Whether a lowercase text has one of the words, or a longer one that starts with it.
+pub fn mentions(text: &str, words: &[&str]) -> bool {
+    // Chinese and Japanese do not separate words.
+    let separated = |word: &str| word.chars().next().is_none_or(|c| u32::from(c) < 0x2e80);
+    words.iter().any(|word| {
+        text.match_indices(word).any(|(start, _)| {
+            !separated(word)
+                || !text[..start].chars().next_back().is_some_and(char::is_alphanumeric)
+        })
+    })
+}
+
 /// Whether `candidate` names the publisher itself rather than one product.
 pub fn is_publisher(candidate: &str, publisher: &str) -> bool {
     let candidate = publisher_words(candidate).concat();

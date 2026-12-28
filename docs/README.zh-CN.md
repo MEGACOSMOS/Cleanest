@@ -57,12 +57,14 @@ Cleanest 能识别每个卸载程序的类型，并用相应的静默参数运�
 
 ![检查三个应用，全部静默：不会打开任何窗口](review.png)
 
-支持 Windows Installer、WiX、Inno Setup、NSIS、Squirrel、InstallBuilder、Chromium、NVIDIA、WinGet、Microsoft Store、Scoop 和 Chocolatey，以及任何自带静默命令的应用。
+支持 Windows Installer、WiX、Inno Setup、NSIS、Squirrel、InstallBuilder、Chromium、NVIDIA、WinGet、Microsoft Store、Scoop 和 Chocolatey，以及任何自带静默命令的应用。它还能删除 Steam 游戏的文件，从而卸载游戏。
 
 - **批量进行**。在安全的情况下，静默卸载会并行运行，数量由您决定。
 - **清理也是静默的**。文件会移到回收站，注册表项会先备份再删除，全程没有任何对话框。只有当某个项目放不进回收站时，Windows 才会询问。
 - **只需授权一次**。Cleanest 以管理员身份打开，因此 Windows 只询问一次，而不是每个应用都问。您可以在“设置”中关闭此功能。
-- **其余的放在最后**。没有静默模式的卸载程序会在最后逐个运行。
+- **自动回答向导**。没有静默模式的卸载程序会在第二个 Windows 桌面上打开，该桌面从不显示，Cleanest 会在那里点击“下一步”、“是”或“卸载”。它绝不会同意重新启动 Windows。
+- **没有卸载程序也行**。如果向导卡住，Cleanest 会关闭应用，把它的文件夹移到回收站，并在备份注册表项之后删除它的快捷方式、服务、计划任务以及应用列表中的条目。对于杀毒软件、VPN、驱动程序以及可能不只属于该应用的文件夹，它会拒绝这样做。
+- **最后确认**。无论卸载程序怎么说，Cleanest 都会确认应用确实已经消失。
 - **通过命令行**。以下命令会卸载应用并清理其安全的残留（文件和注册表），不要求确认。请在以管理员身份打开的终端中运行：
 
   ```powershell

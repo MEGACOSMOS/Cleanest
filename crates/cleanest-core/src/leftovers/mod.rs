@@ -13,6 +13,7 @@ use crate::platform::{com, env, files, shell};
 use crate::{App, Cancel};
 use std::path::{Path, PathBuf};
 
+pub(crate) use remove::{Backup, remove_empty_parents};
 pub use remove::{Report, remove};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -175,7 +176,7 @@ fn is_generic_program(name: &str) -> bool {
 }
 
 /// Every shortcut in the usual places, with its target.
-fn shortcuts() -> Vec<(PathBuf, PathBuf)> {
+pub(crate) fn shortcuts() -> Vec<(PathBuf, PathBuf)> {
     let _com = com::Apartment::enter();
     env::shortcut_roots()
         .iter()

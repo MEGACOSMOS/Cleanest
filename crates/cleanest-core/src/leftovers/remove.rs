@@ -80,7 +80,7 @@ fn remove_target(target: &Target, recycle: bool, backup: &mut Backup) -> io::Res
 ///
 /// Windows refuses to remove a folder that is not empty this way, so nothing else can go with it.
 /// Outside the places where applications keep their folders, an empty one may be wanted.
-fn remove_empty_parents(path: &Path, roots: &[PathBuf]) {
+pub(crate) fn remove_empty_parents(path: &Path, roots: &[PathBuf]) {
     let is_root = |folder: &Path| roots.iter().any(|root| files::key(root) == files::key(folder));
     for folder in path.ancestors().skip(1) {
         // The folder directly inside the closest root says whose this one is.
@@ -95,39 +95,80 @@ fn remove_empty_parents(path: &Path, roots: &[PathBuf]) {
     }
 }
 
-/// Registry exports of one removal, in a folder of their own.
-#[derive(Default)]
-struct Backup {
-    folder: Option<PathBuf>,
+/// Copies of what one removal takes away from the system, in a folder of their own.
+pub(crate) struct Backup {
+    root: PathBuf,
+    pub folder: Option<PathBuf>,
     saved: HashSet<RegPath>,
+    files: usize,
+}
+
+impl Default for Backup {
+    fn default() -> Self {
+        Self::new(env::app_dir().join("Backups"))
+    }
+}
+
+/// A folder for the backups of now. Two removals can start in the same second.
+fn create_folder(root: &Path) -> io::Result<PathBuf> {
+    std::fs::create_dir_all(root)?;
+    let now = unsafe { GetLocalTime() };
+    let name = format!(
+        "{:04}-{:02}-{:02} {:02}.{:02}.{:02}",
+        now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond
+    );
+    let mut number = 1;
+    loop {
+        let folder = match number {
+            1 => root.join(&name),
+            number => root.join(format!("{name} ({number})")),
+        };
+        match std::fs::create_dir(&folder) {
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => number += 1,
+            result => return result.map(|()| folder),
+        }
+    }
 }
 
 impl Backup {
-    fn save(&mut self, path: &RegPath) -> io::Result<()> {
-        if self.saved.contains(path) {
-            return Ok(());
+    pub fn new(root: PathBuf) -> Self {
+        Self { root, folder: None, saved: HashSet::new(), files: 0 }
+    }
+
+    /// Exports a registry key.
+    pub fn save(&mut self, path: &RegPath) -> io::Result<()> {
+        if !self.saved.contains(path) {
+            path.export(&self.file(path.leaf(), "reg")?)?;
+            self.saved.insert(path.clone());
         }
+        Ok(())
+    }
+
+    /// Keeps the definition of a scheduled task, which Task Scheduler can import.
+    pub fn save_task(&mut self, path: &str, definition: &str) -> io::Result<()> {
+        let name = path.rsplit('\\').next().unwrap_or(path);
+        let data = std::iter::once('\u{feff}')
+            .chain(definition.chars())
+            .collect::<String>()
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<_>>();
+        std::fs::write(self.file(name, "xml")?, data)
+    }
+
+    /// A new file for a copy of something.
+    fn file(&mut self, name: &str, extension: &str) -> io::Result<PathBuf> {
         let folder = match &self.folder {
             Some(folder) => folder.clone(),
-            None => {
-                let now = unsafe { GetLocalTime() };
-                let folder = env::app_dir().join("Backups").join(format!(
-                    "{:04}-{:02}-{:02} {:02}.{:02}.{:02}",
-                    now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond
-                ));
-                std::fs::create_dir_all(&folder)?;
-                self.folder.insert(folder).clone()
-            }
+            None => self.folder.insert(create_folder(&self.root)?).clone(),
         };
-        let name = path
-            .leaf()
+        self.files += 1;
+        let name = name
             .chars()
             .map(|c| if c.is_alphanumeric() || " .-_".contains(c) { c } else { '_' })
             .take(60)
             .collect::<String>();
-        path.export(&folder.join(format!("{:03} {name}.reg", self.saved.len() + 1)))?;
-        self.saved.insert(path.clone());
-        Ok(())
+        Ok(folder.join(format!("{:03} {name}.{extension}", self.files)))
     }
 }
 

@@ -1,19 +1,30 @@
-//! Running many uninstallers with as little interruption as possible.
+//! Removing many applications with as little interruption as possible.
+//!
+//! There are three ways, tried in this order until one works: asking the uninstaller to be silent,
+//! answering its wizard where nobody sees it, and not using it at all. Whatever they say, an
+//! application only counts as removed once it is no longer there.
+
+mod buttons;
+mod direct;
+mod hidden;
+pub(crate) mod silent;
 
 use crate::command::Command;
 use crate::platform::process::{self, Tree};
 use crate::platform::{files, shell};
-use crate::{App, Cancel, Installer, discover};
+use crate::{App, Cancel, Installer, Source, discover};
 use std::collections::{HashSet, VecDeque};
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
-use windows::Win32::Foundation::ERROR_CANCELLED;
+use windows::Win32::Foundation::{ERROR_CANCELLED, ERROR_ELEVATION_REQUIRED};
 
 const POLL: Duration = Duration::from_millis(200);
+/// How long an application may take to disappear after its uninstaller ends.
+const SETTLE: Duration = Duration::from_secs(3);
 
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
-    /// Prefer silent commands, and fall back to the regular one when there is none.
+    /// Remove without showing any window. Otherwise uninstallers show their wizards.
     pub quiet: bool,
     /// How many silent uninstallers may run at once.
     pub parallel: usize,
@@ -23,12 +34,18 @@ pub struct Options {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Outcome {
     Removed,
+    /// Removed without an uninstaller. Its folder is in the Recycle Bin.
+    Recycled,
     /// Removed, but some files stay until Windows restarts.
     RestartNeeded,
     /// Its uninstaller is gone. What remains is offered as leftovers instead.
     NoUninstaller,
     /// The uninstaller ended without an error, yet the application is still there.
     StillInstalled,
+    /// The uninstaller could not be answered without its user.
+    Stuck,
+    /// The uninstaller only starts as administrator.
+    NeedsAdmin,
     Cancelled,
     Skipped,
     /// Its folder may not be deleted.
@@ -42,8 +59,39 @@ impl Outcome {
     pub fn is_gone(&self) -> bool {
         matches!(
             self,
-            Self::Removed | Self::RestartNeeded | Self::NoUninstaller
+            Self::Removed | Self::Recycled | Self::RestartNeeded | Self::NoUninstaller
         )
+    }
+}
+
+/// How an application is removed, or at least the first way that will be tried.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Method {
+    /// Its uninstaller, or whatever manages it, works without windows.
+    Silent,
+    /// Its uninstaller opens where nobody sees it, and is answered automatically.
+    Hidden,
+    /// Its uninstaller opens for the user to follow.
+    Window,
+    /// Its folder goes to the Recycle Bin.
+    Direct,
+    /// Nothing can be done with certainty, so what is left of it is offered for cleaning.
+    LeftoversOnly,
+}
+
+impl Method {
+    pub fn of(app: &App, quiet: bool) -> Self {
+        match app.installer {
+            _ if app.broken && direct::check(app).is_ok() => Self::Direct,
+            _ if app.broken => Self::LeftoversOnly,
+            Installer::Folder => Self::Direct,
+            Installer::Msix => Self::Silent,
+            _ if !quiet => Self::Window,
+            _ if app.is_quiet() => Self::Silent,
+            // The prompt for permission cannot start a program out of sight.
+            _ if app.needs_admin() && !process::is_elevated() => Self::Window,
+            _ => Self::Hidden,
+        }
     }
 }
 
@@ -79,25 +127,32 @@ struct Lane {
     installer: bool,
     /// Two setup windows at once are confusing.
     window: bool,
+    /// Only one desktop can be read at a time.
+    hidden: bool,
 }
 
 impl Lane {
     fn of(app: &App, quiet: bool) -> Self {
+        let method = Method::of(app, quiet);
         Self {
             installer: matches!(
                 app.installer,
                 Installer::Msi
+                    | Installer::InstallShield
                     | Installer::WixBundle
                     | Installer::Chocolatey
                     | Installer::Nvidia
                     | Installer::WinGet
             ),
-            window: !(app.is_quiet() && quiet),
+            window: method == Method::Window,
+            hidden: method == Method::Hidden,
         }
     }
 
     fn conflicts(self, other: Self) -> bool {
-        (self.installer && other.installer) || (self.window && other.window)
+        (self.installer && other.installer)
+            || (self.window && other.window)
+            || (self.hidden && other.hidden)
     }
 }
 
@@ -119,7 +174,7 @@ pub fn run(apps: &[App], options: Options, control: &Control, event: impl Fn(Eve
         .collect::<Vec<_>>();
     // Silent ones first, so the ones that need attention come together at the end.
     let mut order = (0..apps.len()).collect::<Vec<_>>();
-    order.sort_by_key(|&index| lanes[index].window);
+    order.sort_by_key(|&index| (lanes[index].window, lanes[index].hidden));
     let queue = Mutex::new(Queue {
         waiting: order.into(),
         running: Vec::new(),
@@ -168,22 +223,61 @@ fn next(queue: &Mutex<Queue>, changed: &Condvar, lanes: &[Lane]) -> Option<usize
     }
 }
 
-fn uninstall(app: &App, quiet: bool, stopped: &dyn Fn() -> bool) -> Outcome {
-    if app.broken {
-        return Outcome::NoUninstaller;
+/// Tells whether the user gave up on an item.
+type Stopped<'a> = &'a (dyn Fn() -> bool + Sync);
+
+fn uninstall(app: &App, quiet: bool, stopped: Stopped) -> Outcome {
+    let failure = match Method::of(app, quiet) {
+        Method::LeftoversOnly => return Outcome::NoUninstaller,
+        Method::Direct if app.installer == Installer::Folder => return recycle_folder(app),
+        Method::Direct => return remove_directly(app).unwrap_or(Outcome::NoUninstaller),
+        Method::Window => return follow_wizard(app, stopped),
+        Method::Silent => match uninstall_silently(app, stopped) {
+            outcome if is_final(app, &outcome) => return outcome,
+            outcome => outcome,
+        },
+        Method::Hidden => Outcome::Stuck,
+    };
+    let failure = match answer_wizard(app, stopped) {
+        Some(outcome) if is_final(app, &outcome) => return outcome,
+        Some(outcome) => outcome,
+        None => failure,
+    };
+    remove_directly(app).unwrap_or(failure)
+}
+
+/// Whether there is no point in trying another way.
+fn is_final(app: &App, outcome: &Outcome) -> bool {
+    match outcome {
+        Outcome::Skipped | Outcome::NeedsAdmin => true,
+        // The user refused to give permission.
+        Outcome::Cancelled => !process::is_elevated(),
+        // Only these know how to remove what they manage.
+        _ => outcome.is_gone() || app.source != Source::Desktop,
     }
+}
+
+fn uninstall_silently(app: &App, stopped: Stopped) -> Outcome {
     match app.installer {
-        Installer::Msix => {
-            return match discover::remove_package(app) {
-                Ok(()) => Outcome::Removed,
-                Err(error) => Outcome::Failed(error),
-            };
-        }
-        Installer::Folder => return recycle_folder(app),
-        _ => {}
+        Installer::Msix => match discover::remove_package(app) {
+            Ok(()) => Outcome::Removed,
+            Err(error) => Outcome::Failed(error),
+        },
+        Installer::Steam => match discover::remove_game(app) {
+            Some(Ok(())) => wait_until_gone(app, Duration::ZERO, stopped),
+            Some(Err(error)) => Outcome::Failed(error.to_string()),
+            None => follow_wizard(app, stopped),
+        },
+        _ => match &app.quiet {
+            Some(command) => in_turn(stopped, || execute(app, command, stopped)),
+            None => Outcome::Stuck,
+        },
     }
-    let command = if quiet { app.quiet.as_ref() } else { None };
-    let Some(command) = command.or(app.uninstall.as_ref()) else {
+}
+
+/// Runs the uninstaller for the user to follow. What they decide there is final.
+fn follow_wizard(app: &App, stopped: Stopped) -> Outcome {
+    let Some(command) = &app.uninstall else {
         return Outcome::NoUninstaller;
     };
     if app.installer == Installer::Steam {
@@ -191,9 +285,47 @@ fn uninstall(app: &App, quiet: bool, stopped: &dyn Fn() -> bool) -> Outcome {
         shell::open(&command.args);
         return wait_until_gone(app, Duration::from_secs(600), stopped);
     }
-    // Windows Installer refuses to start while something else is being installed.
+    in_turn(stopped, || execute(app, command, stopped))
+}
+
+/// Runs the uninstaller out of sight and answers it. Returns `None` when it has no wizard.
+fn answer_wizard(app: &App, stopped: Stopped) -> Option<Outcome> {
+    let command = app.uninstall.as_ref().filter(|command| app.quiet.as_ref() != Some(command))?;
+    let gone = || !discover::is_installed(app);
+    Some(in_turn(stopped, || match hidden::run(command, &gone, stopped) {
+        hidden::End::Finished { code, restart } => {
+            let gone = || wait_until_gone(app, SETTLE, stopped) == Outcome::Removed;
+            Ok(match interpret(code, gone)? {
+                Outcome::Removed | Outcome::StillInstalled if restart => Outcome::RestartNeeded,
+                // It was not the user, so there was something it could not do.
+                Outcome::Cancelled => Outcome::Stuck,
+                outcome => outcome,
+            })
+        }
+        hidden::End::Stuck => Ok(Outcome::Stuck),
+        hidden::End::Stopped => Ok(Outcome::Skipped),
+        hidden::End::NotStarted(error) => Ok(start_failure(&error)),
+    }))
+}
+
+/// Removes an application without its uninstaller. Returns `None` when that would not be safe.
+fn remove_directly(app: &App) -> Option<Outcome> {
+    if app.needs_admin() && !process::is_elevated() {
+        return None;
+    }
+    match direct::remove(app) {
+        Ok(()) if discover::is_installed(app) => Some(Outcome::StillInstalled),
+        Ok(()) => Some(Outcome::Recycled),
+        Err(direct::Error::Refused) => None,
+        Err(direct::Error::Failed(error)) => Some(Outcome::Failed(error)),
+    }
+}
+
+/// Windows Installer refuses to start while something else is being installed, so this repeats an
+/// attempt until it is its turn.
+fn in_turn(stopped: Stopped, mut attempt: impl FnMut() -> Result<Outcome, u32>) -> Outcome {
     for _ in 0..60 {
-        let outcome = execute(app, command, stopped);
+        let outcome = attempt();
         if outcome != Err(ANOTHER_INSTALLATION_RUNNING) {
             return outcome.unwrap_or_else(Outcome::FailedWithCode);
         }
@@ -211,7 +343,7 @@ fn uninstall(app: &App, quiet: bool, stopped: &dyn Fn() -> bool) -> Outcome {
 fn recycle_folder(app: &App) -> Outcome {
     match &app.location {
         Some(folder) if !files::is_protected(folder) => match shell::delete(folder, true) {
-            Ok(()) => Outcome::Removed,
+            Ok(()) => Outcome::Recycled,
             Err(error) => Outcome::Failed(error.to_string()),
         },
         _ => Outcome::Protected,
@@ -221,6 +353,8 @@ fn recycle_folder(app: &App) -> Outcome {
 fn start_failure(error: &windows::core::Error) -> Outcome {
     if error.code() == ERROR_CANCELLED.to_hresult() {
         Outcome::Cancelled
+    } else if error.code() == ERROR_ELEVATION_REQUIRED.to_hresult() {
+        Outcome::NeedsAdmin
     } else {
         Outcome::Failed(error.message().to_string())
     }
@@ -229,7 +363,7 @@ fn start_failure(error: &windows::core::Error) -> Outcome {
 const ANOTHER_INSTALLATION_RUNNING: u32 = 1618;
 
 /// Runs one command to the end. An error is an exit code that means failure.
-fn execute(app: &App, command: &Command, stopped: &dyn Fn() -> bool) -> Result<Outcome, u32> {
+fn execute(app: &App, command: &Command, stopped: Stopped) -> Result<Outcome, u32> {
     // Only affects console programs. A silent one has nothing to show.
     let hidden = command.file_name() == "cmd.exe" || app.quiet.as_ref() == Some(command);
     // A silent Windows Installer never asks for permission, it just fails without it.
@@ -273,11 +407,15 @@ fn execute(app: &App, command: &Command, stopped: &dyn Fn() -> bool) -> Result<O
         (Installer::Nvidia, 1) if !discover::is_installed(app) => 3010,
         _ => code,
     };
-    interpret(code, || {
-        matches!(
-            wait_until_gone(app, Duration::from_secs(3), stopped),
-            Outcome::Removed
-        )
+    interpret(code, || match app.installer {
+        // Their word is enough, except that Scoop also says yes when the application was open and
+        // it did nothing.
+        Installer::Chocolatey => code == 0,
+        Installer::Scoop => {
+            code == 0
+                && !app.location.as_ref().is_some_and(|folder| folder.join("current").exists())
+        }
+        _ => wait_until_gone(app, SETTLE, stopped) == Outcome::Removed,
     })
 }
 
@@ -297,7 +435,7 @@ fn interpret(code: u32, gone: impl Fn() -> bool) -> Result<Outcome, u32> {
     }
 }
 
-fn wait_until_gone(app: &App, timeout: Duration, stopped: &dyn Fn() -> bool) -> Outcome {
+fn wait_until_gone(app: &App, timeout: Duration, stopped: Stopped) -> Outcome {
     let until = Instant::now() + timeout;
     while discover::is_installed(app) {
         if stopped() {
@@ -327,7 +465,6 @@ fn create_restore_point() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Source;
 
     #[test]
     fn exit_codes() {
@@ -346,14 +483,8 @@ mod tests {
 
     #[test]
     fn conflicting_uninstallers_never_overlap() {
-        let msi = Lane {
-            installer: true,
-            window: false,
-        };
-        let window = Lane {
-            installer: false,
-            window: true,
-        };
+        let msi = Lane { installer: true, ..Default::default() };
+        let window = Lane { window: true, ..Default::default() };
         let free = Lane::default();
         let lanes = [msi, msi, window, window, free];
         let queue = Mutex::new(Queue {

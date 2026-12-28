@@ -15,24 +15,30 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
-    JobObjectBasicAccountingInformation, QueryInformationJobObject, TerminateJobObject,
+    AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    JOB_OBJECT_UILIMIT_EXITWINDOWS, JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION,
+    JOBOBJECT_BASIC_PROCESS_ID_LIST, JOBOBJECT_BASIC_UI_RESTRICTIONS,
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOBOBJECTINFOCLASS,
+    JobObjectBasicAndIoAccountingInformation, JobObjectBasicProcessIdList,
+    JobObjectBasicUIRestrictions, JobObjectExtendedLimitInformation, QueryInformationJobObject,
+    SetInformationJobObject, TerminateJobObject,
 };
 use windows::Win32::System::RemoteDesktop::{
     WTS_CURRENT_SESSION, WTSFreeMemory, WTSQuerySessionInformationW, WTSUserName,
 };
 use windows::Win32::System::Threading::{
     CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessW,
-    GetCurrentProcess, GetExitCodeProcess, GetProcessId, OpenProcess, OpenProcessToken,
-    PROCESS_INFORMATION, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW, ResumeThread, STARTUPINFOW, TerminateProcess,
-    WaitForSingleObject,
+    GetCurrentProcess, GetExitCodeProcess, GetProcessId, OpenMutexW, OpenProcess, OpenProcessToken,
+    PROCESS_ACCESS_RIGHTS, PROCESS_INFORMATION, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    QueryFullProcessImageNameW, ResumeThread, STARTUPINFOW, SYNCHRONIZATION_SYNCHRONIZE,
+    TerminateProcess, WaitForSingleObject,
 };
 use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, SW_SHOWNORMAL, WM_CLOSE,
 };
-use windows::core::{Error, PCWSTR, PWSTR, Result};
+use windows::core::{Error, PCWSTR, PWSTR, Result, w};
 
 struct OwnedHandle(HANDLE);
 
@@ -68,7 +74,7 @@ impl Tree {
 
     /// Starts a command, showing the elevation prompt only when the program insists on it.
     pub fn spawn(command: &Command, hidden: bool) -> Result<Self> {
-        match Self::spawn_direct(command, hidden) {
+        match Self::spawn_direct(command, hidden, None) {
             Err(error) if error.code() == ERROR_ELEVATION_REQUIRED.to_hresult() => {
                 Self::spawn_shell(command)
             }
@@ -76,15 +82,45 @@ impl Tree {
         }
     }
 
-    fn spawn_direct(command: &Command, hidden: bool) -> Result<Self> {
+    /// Starts a command with its windows on another desktop. It never shows the elevation prompt,
+    /// so it fails when the program needs rights that this one does not have.
+    ///
+    /// Nobody could close what stays open there, so it ends with this program at the latest. And
+    /// nobody would see it coming if it restarted Windows, so it cannot.
+    pub fn spawn_on_desktop(command: &Command, desktop: &str) -> Result<Self> {
+        let tree = Self::spawn_direct(command, true, Some(desktop))?;
+        let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        tree.limit(JobObjectExtendedLimitInformation, &limits);
+        let restrictions = JOBOBJECT_BASIC_UI_RESTRICTIONS {
+            UIRestrictionsClass: JOB_OBJECT_UILIMIT_EXITWINDOWS,
+        };
+        tree.limit(JobObjectBasicUIRestrictions, &restrictions);
+        Ok(tree)
+    }
+
+    fn limit<T>(&self, class: JOBOBJECTINFOCLASS, value: &T) {
+        if let Some(job) = &self.job {
+            let value = std::ptr::from_ref(value).cast();
+            unsafe {
+                _ = SetInformationJobObject(job.0, class, value, size_of::<T>() as u32);
+            }
+        }
+    }
+
+    fn spawn_direct(command: &Command, hidden: bool, desktop: Option<&str>) -> Result<Self> {
         let mut line = wide(format!("\"{}\" {}", command.program.display(), command.args));
         let folder = command
             .program
             .parent()
             .filter(|folder| folder.is_absolute() && folder.is_dir())
             .map(wide);
+        let mut desktop = desktop.map(wide);
         let startup = STARTUPINFOW {
             cb: size_of::<STARTUPINFOW>() as u32,
+            lpDesktop: desktop
+                .as_mut()
+                .map_or(PWSTR::null(), |desktop| PWSTR(desktop.as_mut_ptr())),
             ..Default::default()
         };
         let mut info = PROCESS_INFORMATION::default();
@@ -165,21 +201,71 @@ impl Tree {
 
     /// Whether anything the process started is still running.
     pub fn has_descendants(&self) -> bool {
-        let Some(job) = &self.job else {
-            return self.update_family();
-        };
-        let mut info = JOBOBJECT_BASIC_ACCOUNTING_INFORMATION::default();
+        match &self.job {
+            Some(_) => self
+                .accounting()
+                .is_some_and(|info| info.BasicInfo.ActiveProcesses > 0),
+            None => self.update_family(),
+        }
+    }
+
+    /// How many times the processes read, wrote or changed files so far. It stays the same while
+    /// they only wait.
+    pub fn activity(&self) -> u64 {
+        self.accounting().map_or(0, |info| {
+            let io = info.IoInfo;
+            io.ReadOperationCount + io.WriteOperationCount + io.OtherOperationCount
+        })
+    }
+
+    fn accounting(&self) -> Option<JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION> {
+        let job = self.job.as_ref()?;
+        let mut info = JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION::default();
         unsafe {
             QueryInformationJobObject(
                 Some(job.0),
-                JobObjectBasicAccountingInformation,
+                JobObjectBasicAndIoAccountingInformation,
                 std::ptr::from_mut(&mut info).cast(),
-                size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>() as u32,
+                size_of::<JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION>() as u32,
                 None,
             )
         }
-        .is_ok()
-            && info.ActiveProcesses > 0
+        .ok()?;
+        Some(info)
+    }
+
+    /// The programs that are still running. The path is empty for those that do not tell it.
+    pub fn programs(&self) -> Vec<PathBuf> {
+        let Some(job) = &self.job else {
+            return Vec::new();
+        };
+        // The structure ends in a list, which only has room for one item by itself.
+        const ROOM: usize = 256;
+        let mut buffer = [0_usize; ROOM + 1];
+        let read = unsafe {
+            QueryInformationJobObject(
+                Some(job.0),
+                JobObjectBasicProcessIdList,
+                buffer.as_mut_ptr().cast(),
+                size_of_val(&buffer) as u32,
+                None,
+            )
+        };
+        if read.is_err() {
+            return Vec::new();
+        }
+        let list = buffer.as_ptr().cast::<JOBOBJECT_BASIC_PROCESS_ID_LIST>();
+        let count = unsafe { (*list).NumberOfProcessIdsInList } as usize;
+        buffer[1..=count.min(ROOM)]
+            .iter()
+            .map(|&id| {
+                let access = PROCESS_QUERY_LIMITED_INFORMATION;
+                unsafe { OpenProcess(access, false, id as u32) }
+                    .ok()
+                    .and_then(|process| image_path(&OwnedHandle(process)))
+                    .unwrap_or_default()
+            })
+            .collect()
     }
 
     /// Looks for new children of the known processes, and returns whether any is running.
@@ -253,6 +339,13 @@ fn token<T: Default>(class: TOKEN_INFORMATION_CLASS) -> Option<T> {
     }
 }
 
+/// Whether Windows Installer is changing something. It works in a service, outside of any tree.
+pub fn is_installer_busy() -> bool {
+    unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, w!(r"Global\_MSIExecute")) }
+        .map(OwnedHandle)
+        .is_ok()
+}
+
 pub fn is_elevated() -> bool {
     token::<TOKEN_ELEVATION>(TokenElevation).is_some_and(|token| token.TokenIsElevated != 0)
 }
@@ -288,12 +381,33 @@ pub fn is_session_user() -> bool {
 
 /// Asks the windows of a program to close, and waits for it to end. Returns whether it did.
 pub fn close(program: &Path, timeout: Duration) -> bool {
+    let is_program = |path: &Path| files::key(path) == files::key(program);
+    ask_to_close(is_program, PROCESS_SYNCHRONIZE, timeout).is_empty()
+}
+
+/// Closes every program that runs from a folder. Those that do not close when asked are ended.
+pub fn close_all(folder: &Path, timeout: Duration) {
+    let access = PROCESS_SYNCHRONIZE | PROCESS_TERMINATE;
+    for process in ask_to_close(|path| files::is_within(path, folder), access, timeout) {
+        unsafe {
+            _ = TerminateProcess(process.0, 1);
+            WaitForSingleObject(process.0, 5000);
+        }
+    }
+}
+
+/// Asks the windows of some programs to close, and returns the ones that stay.
+fn ask_to_close(
+    wanted: impl Fn(&Path) -> bool,
+    access: PROCESS_ACCESS_RIGHTS,
+    timeout: Duration,
+) -> Vec<OwnedHandle> {
     let mut running = running_processes()
         .into_iter()
         .filter_map(|(id, _)| {
-            let access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE;
+            let access = access | PROCESS_QUERY_LIMITED_INFORMATION;
             let process = OwnedHandle(unsafe { OpenProcess(access, false, id) }.ok()?);
-            (files::key(&image_path(&process)?) == files::key(program)).then_some((id, process))
+            wanted(&image_path(&process)?).then_some((id, process))
         })
         .collect::<Vec<_>>();
     let ids = running.iter().map(|(id, _)| *id).collect::<Vec<_>>();
@@ -306,7 +420,7 @@ pub fn close(program: &Path, timeout: Duration) -> bool {
         let left = u32::try_from(left).unwrap_or(u32::MAX - 1);
         unsafe { WaitForSingleObject(process.0, left) != WAIT_OBJECT_0 }
     });
-    running.is_empty()
+    running.into_iter().map(|(_, process)| process).collect()
 }
 
 fn image_path(process: &OwnedHandle) -> Option<PathBuf> {
@@ -374,7 +488,7 @@ mod tests {
             "cmd.exe",
             "/c start \"\" /b ping.exe -n 3 127.0.0.1 >nul",
         );
-        let mut tree = Tree::spawn_direct(&command, true).unwrap();
+        let mut tree = Tree::spawn_direct(&command, true, None).unwrap();
         tree.job = None;
         let id = unsafe { GetProcessId(tree.process.0) };
         tree.family.lock().unwrap().insert(id);

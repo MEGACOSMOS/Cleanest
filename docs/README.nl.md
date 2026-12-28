@@ -73,7 +73,8 @@ welke niet.
 ![Controle van drie apps, allemaal stil: er opent geen venster](review.png)
 
 Het herkent Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
-WinGet, Microsoft Store, Scoop en Chocolatey, en elke app die een eigen stille opdracht opgeeft.
+WinGet, Microsoft Store, Scoop en Chocolatey, en elke app die een eigen stille opdracht opgeeft. Ook
+Steam-games verwijdert het, door hun bestanden te wissen.
 
 - **Veel tegelijk.** Stille verwijderingen lopen parallel als dat veilig is, en jij kiest hoeveel.
 - **Opschonen gaat ook stil.** Bestanden gaan naar de Prullenbak, en van registervermeldingen wordt
@@ -81,8 +82,16 @@ WinGet, Microsoft Store, Scoop en Chocolatey, en elke app die een eigen stille o
   als een item niet in de Prullenbak past.
 - **Eén keer toestemming.** Cleanest opent als administrator, dus Windows vraagt het één keer en
   niet voor elke app. Je kunt dit uitzetten in Instellingen.
-- **De rest aan het eind.** Verwijderprogramma's zonder stille modus komen als laatste, één voor
-  één.
+- **Wizards worden voor je beantwoord.** Een verwijderprogramma zonder stille modus opent op een
+  tweede Windows-bureaublad dat nooit wordt getoond, en Cleanest klikt daar op Volgende, Ja of
+  Verwijderen. Het stemt er nooit mee in om Windows opnieuw op te starten.
+- **Het kan ook zonder verwijderprogramma.** Loopt de wizard vast, dan sluit Cleanest de app,
+  verplaatst het de map naar de Prullenbak en verwijdert het de snelkoppelingen, services, geplande
+  taken en de vermelding in de lijst met apps, nadat er een back-up van de registersleutels is
+  gemaakt. Bij antivirus, VPN's, stuurprogramma's en mappen die misschien niet alleen van die app
+  zijn, weigert het dit.
+- **Aan het eind gecontroleerd.** Wat het verwijderprogramma ook zegt, Cleanest controleert of de
+  app echt weg is.
 - **Vanaf de opdrachtregel.** Dit verwijdert een app en ruimt de veilige restanten op, bestanden en
   register, zonder om bevestiging te vragen. Gebruik een terminal die als administrator is geopend:
 

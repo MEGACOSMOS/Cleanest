@@ -74,7 +74,7 @@ usunięte po cichu, a które nie.
 
 Rozpoznaje Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop i Chocolatey oraz każdą aplikację, która podaje własne ciche
-polecenie.
+polecenie. Usuwa też gry ze Steam, kasując ich pliki.
 
 - **Wiele naraz.** Ciche dezinstalatory działają równolegle, gdy jest to bezpieczne, a ich liczbę
   wybierasz samodzielnie.
@@ -83,7 +83,15 @@ polecenie.
   Koszu.
 - **Jedno pytanie o uprawnienia.** Cleanest otwiera się jako administrator, więc system Windows pyta
   raz, a nie przy każdej aplikacji. Można to wyłączyć w Ustawieniach.
-- **Reszta na końcu.** Dezinstalatory bez trybu cichego działają jako ostatnie, jeden po drugim.
+- **Kreatory dostają odpowiedzi same.** Dezinstalator bez trybu cichego otwiera się na drugim
+  pulpicie systemu Windows, który nigdy nie jest pokazywany, a Cleanest klika tam Dalej, Tak lub
+  Odinstaluj. Nigdy nie zgadza się na ponowne uruchomienie systemu.
+- **Radzi sobie też bez dezinstalatora.** Gdy kreator się zatrzyma, Cleanest zamyka aplikację,
+  przenosi jej folder do Kosza i usuwa jej skróty, usługi, zaplanowane zadania oraz wpis na liście
+  aplikacji, a wcześniej zapisuje kopię kluczy rejestru. Odmawia tego w przypadku antywirusów, sieci
+  VPN, sterowników i folderów, które mogą należeć nie tylko do tej aplikacji.
+- **Sprawdzone na końcu.** Cokolwiek powie dezinstalator, Cleanest upewnia się, że aplikacji
+  naprawdę już nie ma.
 - **Z wiersza polecenia.** To polecenie odinstalowuje aplikację i czyści jej bezpieczne
   pozostałości, pliki i rejestr, bez pytania o potwierdzenie. Użyj terminala otwartego jako
   administrator:

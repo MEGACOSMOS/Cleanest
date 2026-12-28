@@ -6,26 +6,21 @@
 use crate::Scope;
 use crate::command::Command;
 use crate::platform::reg::{Hive, RegPath};
-use crate::platform::{com, env, files, shell, wide};
+use crate::platform::{com, env, files, services, shell, tasks};
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::VARIANT_BOOL;
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::Win32::System::Services::{
-    ChangeServiceConfigW, CloseServiceHandle, ENUM_SERVICE_TYPE, OpenSCManagerW, OpenServiceW,
-    SC_MANAGER_CONNECT, SERVICE_AUTO_START, SERVICE_CHANGE_CONFIG, SERVICE_DEMAND_START,
-    SERVICE_ERROR, SERVICE_NO_CHANGE,
+    ChangeServiceConfigW, ENUM_SERVICE_TYPE, SERVICE_AUTO_START, SERVICE_CHANGE_CONFIG,
+    SERVICE_DEMAND_START, SERVICE_ERROR, SERVICE_NO_CHANGE,
 };
 use windows::Win32::System::TaskScheduler::{
-    IExecAction, IRegisteredTask, ITaskFolder, ITaskService, TASK_TRIGGER_BOOT,
-    TASK_TRIGGER_LOGON, TaskScheduler,
+    IExecAction, IRegisteredTask, TASK_TRIGGER_BOOT, TASK_TRIGGER_LOGON,
 };
-use windows::Win32::System::Variant::VARIANT;
-use windows::core::{BSTR, Interface, PCWSTR, Result};
+use windows::core::{BSTR, Interface, Result};
 
 const RUN: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
 const APPROVED: &str =
     r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";
-const SERVICES: &str = r"SYSTEM\CurrentControlSet\Services";
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Kind {
@@ -111,8 +106,8 @@ pub fn scan() -> Vec<Entry> {
     let _com = com::Apartment::enter();
     let mut entries = run_keys();
     entries.extend(folders());
-    entries.extend(tasks().unwrap_or_default());
-    entries.extend(services());
+    entries.extend(tasks());
+    entries.extend(automatic_services());
     entries.sort_by_cached_key(|entry| (entry.name.to_lowercase(), entry.id.clone()));
     entries
 }
@@ -122,7 +117,7 @@ pub fn set_enabled(entry: &Entry, enabled: bool) -> std::result::Result<(), Stri
     let _com = com::Apartment::enter();
     match &entry.origin {
         Origin::Approved { key, name } => approve(key, name, enabled),
-        Origin::Task(path) => find_task(path)
+        Origin::Task(path) => tasks::find(path)
             .and_then(|task| unsafe { task.SetEnabled(VARIANT_BOOL::from(enabled)) }),
         Origin::Service(name) => set_service(name, enabled),
         Origin::Sample => Ok(()),
@@ -212,52 +207,11 @@ fn approve(key: &RegPath, name: &str, enabled: bool) -> Result<()> {
         .set_bytes(name, windows_registry::Type::Bytes, &record)
 }
 
-fn task_service() -> Result<ITaskService> {
-    let empty = VARIANT::default();
-    unsafe {
-        let service: ITaskService =
-            CoCreateInstance(&TaskScheduler, None, CLSCTX_INPROC_SERVER)?;
-        service.Connect(&empty, &empty, &empty, &empty)?;
-        Ok(service)
-    }
-}
-
-fn find_task(path: &str) -> Result<IRegisteredTask> {
-    unsafe { task_service()?.GetFolder(&BSTR::from("\\"))?.GetTask(&BSTR::from(path)) }
-}
-
-fn tasks() -> Result<Vec<Entry>> {
-    let service = task_service()?;
-    let mut pending = vec![unsafe { service.GetFolder(&BSTR::from("\\"))? }];
-    let mut entries = Vec::new();
-    while let Some(folder) = pending.pop() {
-        unsafe {
-            if let Ok(children) = folder.GetFolders(0) {
-                for index in 1..=children.Count().unwrap_or(0) {
-                    if let Ok(child) = children.get_Item(&VARIANT::from(index))
-                        && !is_windows_folder(&child)
-                    {
-                        pending.push(child);
-                    }
-                }
-            }
-            if let Ok(tasks) = folder.GetTasks(0) {
-                for index in 1..=tasks.Count().unwrap_or(0) {
-                    if let Ok(task) = tasks.get_Item(&VARIANT::from(index))
-                        && let Ok(Some(entry)) = read_task(&task)
-                    {
-                        entries.push(entry);
-                    }
-                }
-            }
-        }
-    }
-    Ok(entries)
-}
-
-fn is_windows_folder(folder: &ITaskFolder) -> bool {
-    unsafe { folder.Path() }
-        .is_ok_and(|path| path.display().to_string().to_lowercase().starts_with(r"\microsoft\windows"))
+fn tasks() -> Vec<Entry> {
+    tasks::all()
+        .iter()
+        .filter_map(|task| read_task(task).ok()?)
+        .collect()
 }
 
 /// Reads a task that runs a program when Windows starts or someone signs in.
@@ -300,15 +254,15 @@ fn read_task(task: &IRegisteredTask) -> Result<Option<Entry>> {
 }
 
 /// Services that start automatically and are not part of Windows.
-fn services() -> Vec<Entry> {
+fn automatic_services() -> Vec<Entry> {
     let turned_off = load_turned_off();
-    let root = RegPath::new(Hive::Machine, SERVICES);
-    root.keys()
+    RegPath::new(Hive::Machine, services::KEY)
+        .keys()
         .into_iter()
         .filter_map(|name| {
-            let key = root.join(&name).open().ok()?;
+            let key = services::key(&name).open().ok()?;
             let automatic = key.get_u32("Start").ok()? == SERVICE_AUTO_START.0;
-            let own_process = key.get_u32("Type").ok()? & 0x30 != 0;
+            let own_process = key.get_u32("Type").ok()? & services::PROCESS != 0;
             // Services turned off here become manual, so remember them to turn them back on.
             if !own_process || !(automatic || turned_off.contains(&name)) {
                 return None;
@@ -354,30 +308,21 @@ fn read_names(path: &Path) -> Vec<String> {
 
 fn set_service(name: &str, enabled: bool) -> Result<()> {
     let start = if enabled { SERVICE_AUTO_START } else { SERVICE_DEMAND_START };
-    let wide_name = wide(name);
-    unsafe {
-        let manager = OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_CONNECT)?;
-        let result = OpenServiceW(manager, PCWSTR(wide_name.as_ptr()), SERVICE_CHANGE_CONFIG)
-            .and_then(|service| {
-                let result = ChangeServiceConfigW(
-                    service,
-                    ENUM_SERVICE_TYPE(SERVICE_NO_CHANGE),
-                    start,
-                    SERVICE_ERROR(SERVICE_NO_CHANGE),
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                );
-                _ = CloseServiceHandle(service);
-                result
-            });
-        _ = CloseServiceHandle(manager);
-        result?;
-    }
+    services::with(name, SERVICE_CHANGE_CONFIG, |service| unsafe {
+        ChangeServiceConfigW(
+            service,
+            ENUM_SERVICE_TYPE(SERVICE_NO_CHANGE),
+            start,
+            SERVICE_ERROR(SERVICE_NO_CHANGE),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+    })?;
     let mut names = load_turned_off();
     names.retain(|known| known != name);
     if !enabled {

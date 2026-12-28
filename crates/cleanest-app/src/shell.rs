@@ -408,7 +408,7 @@ impl Component for Shell {
             Message::Review => self.review(),
             Message::FlowQuiet(on) => {
                 if let Some(flow) = &mut self.flow {
-                    flow.quiet = on;
+                    flow.set_quiet(on);
                 }
             }
             Message::Start => self.start(context),
@@ -588,7 +588,7 @@ impl Shell {
             && self
                 .flow
                 .as_ref()
-                .is_some_and(|flow| flow.apps.iter().any(|app| app.needs_admin() && !app.broken))
+                .is_some_and(|flow| flow.needing_admin() > 0)
     }
 
     fn animate_loading(&mut self, context: &ComponentContext<Self>) {

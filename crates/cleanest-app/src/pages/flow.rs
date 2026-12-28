@@ -1,13 +1,13 @@
 //! The uninstallation, step by step on a single page.
 
 use super::Context;
-use crate::flow::{Flow, ItemState, Method, Stage};
+use crate::flow::{Flow, ItemState, Stage};
 use crate::lang::{Lang, fill};
 use crate::shell::{Message, Shell, Toggle};
 use crate::theme::{self, icon};
 use crate::widgets::app_row::app_icon;
 use cleanest_core::App;
-use cleanest_core::uninstall::Outcome;
+use cleanest_core::uninstall::{Method, Outcome};
 use std::sync::Arc;
 use windows_reactor::*;
 
@@ -184,23 +184,15 @@ fn review(shell: &Shell, flow: &Flow, context: &Context) -> View {
     let lang = shell.lang;
     let palette = shell.palette;
     let size = flow.apps.iter().filter_map(|app| app.size).sum();
-    let methods = flow
-        .apps
-        .iter()
-        .map(|app| Method::of(app, flow.quiet))
-        .collect::<Vec<_>>();
-    let windows = methods
+    let windows = flow
+        .methods
         .iter()
         .filter(|method| **method == Method::Window)
         .count();
 
     let mut children = Vec::new();
     if shell.should_elevate() {
-        let count = flow
-            .apps
-            .iter()
-            .filter(|app| app.needs_admin() && !app.broken)
-            .count();
+        let count = flow.needing_admin();
         children.push(keyed(
             "elevate",
             theme::card()
@@ -229,11 +221,12 @@ fn review(shell: &Shell, flow: &Flow, context: &Context) -> View {
                 ),
         ));
     }
-    children.extend(flow.apps.iter().zip(&methods).map(|(app, method)| {
+    children.extend(flow.apps.iter().zip(&flow.methods).map(|(app, method)| {
         let (text, color) = match method {
             Method::Silent => (lang.method_silent, palette.success()),
             Method::Window => (lang.method_window, palette.caution()),
-            Method::Recycle => (lang.method_recycle, palette.neutral()),
+            Method::Hidden => (lang.method_hidden, palette.success()),
+            Method::Direct => (lang.method_recycle, palette.neutral()),
             Method::LeftoversOnly => (lang.method_leftovers, palette.neutral()),
         };
         keyed(
@@ -307,9 +300,12 @@ fn review(shell: &Shell, flow: &Flow, context: &Context) -> View {
 fn outcome_text(outcome: &Outcome, lang: Lang) -> String {
     match outcome {
         Outcome::Removed => lang.outcome_removed.into(),
+        Outcome::Recycled => lang.outcome_recycled.into(),
         Outcome::RestartNeeded => lang.outcome_restart.into(),
         Outcome::NoUninstaller => lang.outcome_no_uninstaller.into(),
         Outcome::StillInstalled => lang.outcome_still_installed.into(),
+        Outcome::Stuck => lang.outcome_stuck.into(),
+        Outcome::NeedsAdmin => lang.needs_admin.into(),
         Outcome::Cancelled => lang.outcome_cancelled.into(),
         Outcome::Skipped => lang.outcome_skipped.into(),
         Outcome::Failed(error) => fill(lang.outcome_failed, [error]),
@@ -335,7 +331,7 @@ fn running(shell: &Shell, flow: &Flow, context: &Context) -> View {
                     vec![theme::glyph(icon::CLOCK, 16.0).opacity(0.5).into()],
                 ),
                 ItemState::Running => (
-                    if Method::of(app, flow.quiet) == Method::Window {
+                    if flow.methods[index] == Method::Window {
                         lang.follow_wizard
                     } else {
                         lang.uninstalling

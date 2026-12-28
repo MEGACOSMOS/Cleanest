@@ -17,6 +17,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub use registry::{UNINSTALL_KEY, still_registered};
+pub use steam::remove as remove_game;
 pub use store::remove_package;
 
 /// Whether the application is still there, asked of whichever source manages it.

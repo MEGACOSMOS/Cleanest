@@ -197,6 +197,7 @@ impl App {
         self.broken
             || self.quiet.is_some()
             || matches!(self.installer, Installer::Msix | Installer::Folder)
+            || (self.installer == Installer::Steam && self.location.is_some())
     }
 
     /// Whether removing it changes machine-wide state, which needs administrator rights.

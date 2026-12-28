@@ -76,7 +76,7 @@ entfernt werden und welche nicht.
 
 Erkannt werden Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop und Chocolatey sowie jede App, die einen eigenen stillen Befehl
-angibt.
+angibt. Auch Steam-Spiele entfernt Cleanest, indem es ihre Dateien löscht.
 
 - **Mehrere gleichzeitig.** Stille Deinstallationen laufen parallel, wenn das sicher ist, und Sie
   bestimmen, wie viele.
@@ -85,8 +85,16 @@ angibt.
   Papierkorb passt.
 - **Eine einzige Nachfrage.** Cleanest öffnet sich als Administrator, daher fragt Windows einmal und
   nicht bei jeder App. In den Einstellungen lässt sich das abschalten.
-- **Der Rest zum Schluss.** Deinstallationsprogramme ohne stillen Modus laufen zuletzt, eines nach
-  dem anderen.
+- **Assistenten werden für Sie beantwortet.** Ein Deinstallationsprogramm ohne stillen Modus öffnet
+  sich auf einem zweiten Windows-Desktop, der nie angezeigt wird, und Cleanest klickt dort auf
+  Weiter, Ja oder Deinstallieren. Einem Neustart von Windows stimmt es nie zu.
+- **Es geht auch ohne Deinstallationsprogramm.** Bleibt der Assistent hängen, schließt Cleanest die
+  App, legt ihren Ordner in den Papierkorb und entfernt ihre Verknüpfungen, Dienste, geplanten
+  Aufgaben und den Eintrag in der App-Liste, nachdem es die Registrierungsschlüssel gesichert hat.
+  Bei Virenschutz, VPNs, Treibern und Ordnern, die vielleicht nicht nur dieser App gehören, lehnt es
+  das ab.
+- **Am Ende geprüft.** Was das Deinstallationsprogramm auch meldet: Cleanest vergewissert sich, dass
+  die App wirklich weg ist.
 - **Über die Befehlszeile.** Dieser Befehl deinstalliert eine App und bereinigt ihre sicheren Reste,
   Dateien und Registrierung, ohne Bestätigung. Verwenden Sie ein als Administrator geöffnetes
   Terminal:

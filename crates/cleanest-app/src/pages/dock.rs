@@ -1,7 +1,7 @@
 //! The uninstallation at a glance, below the other pages while its own is not open.
 
 use super::{Context, floating};
-use crate::flow::{Flow, Method, Stage};
+use crate::flow::{Flow, Stage};
 use crate::lang::fill;
 use crate::shell::{Message, Page, Shell};
 use crate::theme::{self, icon};
@@ -154,10 +154,7 @@ fn status(shell: &Shell, flow: &Flow) -> Status {
             let running = flow.running().collect::<Vec<_>>();
             let position = fill(lang.progress, [flow.finished(), total]);
             // The one thing here that waits for the user.
-            let wizard = running
-                .iter()
-                .any(|app| Method::of(app, flow.quiet) == Method::Window);
-            let doing = if wizard { lang.follow_wizard } else { lang.uninstalling };
+            let doing = if flow.follows_wizard() { lang.follow_wizard } else { lang.uninstalling };
             Status {
                 key: running.first().map_or("waiting", |app| app.id.as_str()).into(),
                 mark: match running.first() {

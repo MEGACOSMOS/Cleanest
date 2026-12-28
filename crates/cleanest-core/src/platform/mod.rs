@@ -6,7 +6,9 @@ pub mod files;
 pub mod process;
 pub mod reg;
 pub mod runtime;
+pub mod services;
 pub mod shell;
+pub mod tasks;
 
 /// Encodes text as a null-terminated UTF-16 string.
 pub(crate) fn wide(text: impl AsRef<std::ffi::OsStr>) -> Vec<u16> {

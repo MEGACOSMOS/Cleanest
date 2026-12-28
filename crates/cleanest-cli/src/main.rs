@@ -1,8 +1,9 @@
 //! Scriptable access to the Cleanest engine.
 
+use cleanest_core::command::Command;
 use cleanest_core::leftovers::{self, Confidence, Footprint, Leftover};
-use cleanest_core::uninstall::{self, Control, Event, Outcome};
-use cleanest_core::{App, Cancel, discover, export, format_size, startup};
+use cleanest_core::uninstall::{self, Control, Event, Method, Outcome};
+use cleanest_core::{App, Cancel, Source, discover, export, format_size, startup};
 use std::process::ExitCode;
 use std::sync::Mutex;
 
@@ -20,7 +21,7 @@ Commands:
 Options:
   --json, --csv        Output format of `list`
   --all                Include system components and updates in `list`
-  --interactive        Let uninstallers show their windows
+  --interactive        Follow the windows of the uninstallers yourself
   --clean              Also remove high-confidence leftovers after `uninstall`
   --yes                Really uninstall; without it, only show what would happen
 ";
@@ -116,6 +117,22 @@ fn print_leftovers(items: &[Leftover]) {
     println!("{} items", items.len());
 }
 
+/// What would be done first to remove an application.
+fn plan(app: &App, quiet: bool) -> String {
+    let show = |command: Option<&Command>| match command {
+        Some(command) => command.display(),
+        None => app.installer.label().into(),
+    };
+    match Method::of(app, quiet) {
+        Method::Silent if app.source == Source::Steam => "delete the files of the game".into(),
+        Method::Silent => show(app.quiet.as_ref()),
+        Method::Hidden => format!("{} (answered out of sight)", show(app.uninstall.as_ref())),
+        Method::Window => format!("{} (opens a window)", show(app.uninstall.as_ref())),
+        Method::Direct => "move its folder to the Recycle Bin".into(),
+        Method::LeftoversOnly => "nothing to run, only leftovers to clean".into(),
+    }
+}
+
 fn uninstall_apps(names: &[String], interactive: bool, clean: bool, confirmed: bool) -> ExitCode {
     let installed = scan();
     let mut targets = Vec::new();
@@ -145,15 +162,7 @@ fn uninstall_apps(names: &[String], interactive: bool, clean: bool, confirmed: b
     }
     if !confirmed {
         for app in &targets {
-            let command = if interactive { None } else { app.quiet.as_ref() };
-            println!(
-                "Would uninstall {}: {}",
-                app.name,
-                command
-                    .or(app.uninstall.as_ref())
-                    .map(|command| command.display())
-                    .unwrap_or_else(|| app.installer.label().into()),
-            );
+            println!("Would uninstall {}: {}", app.name, plan(app, !interactive));
         }
         println!("Nothing was changed. Add --yes to continue.");
         return ExitCode::SUCCESS;
