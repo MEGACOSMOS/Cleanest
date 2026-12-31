@@ -50,7 +50,6 @@ pub struct Strings {
     pub select_all: &'static str,
     pub clear: &'static str,
     pub uninstall: &'static str,
-    pub uninstall_named: &'static str,
 
     // Categories
     pub category_all: &'static str,
@@ -76,23 +75,18 @@ pub struct Strings {
     pub open_location: &'static str,
     pub website: &'static str,
     pub open_website: &'static str,
+    pub search_online: &'static str,
 
-    // Reviewing an uninstallation
-    pub step_review: &'static str,
+    // Steps and ways of uninstalling
     pub step_leftovers: &'static str,
     pub step_done: &'static str,
-    pub elevate_title: &'static str,
+    pub elevate_text: &'static str,
     pub restart_as_admin: &'static str,
     pub needs_admin: &'static str,
     pub method_silent: &'static str,
     pub method_hidden: &'static str,
-    pub method_window: &'static str,
     pub method_recycle: &'static str,
     pub method_leftovers: &'static str,
-    pub no_window: &'static str,
-    pub silent_mode: &'static str,
-    pub restore_point: &'static str,
-    pub cancel: &'static str,
 
     // Uninstalling
     pub uninstalling: &'static str,
@@ -219,9 +213,6 @@ pub struct Strings {
     pub selected_count: Plural,
     pub items_selected: Plural,
     pub clean_items: Plural,
-    pub elevate_text: Plural,
-    pub uninstall_apps: Plural,
-    pub open_wizard: Plural,
     pub apps_removed: Plural,
     pub items_removed: Plural,
     pub items_not_removed: Plural,

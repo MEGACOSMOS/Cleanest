@@ -8,7 +8,7 @@ use setup::texts::Texts;
 use std::time::Duration;
 use windows_reactor::*;
 
-const LOGO: &[u8] = include_bytes!("../../../assets/cleanest.png");
+const LOGO: &[u8] = include_bytes!("../../../assets/cleanest-small.png");
 const ICON: &[u8] = include_bytes!("../../../assets/cleanest.ico");
 const WIDTH: f64 = 500.0;
 const HEIGHT: f64 = 400.0;

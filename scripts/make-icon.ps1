@@ -1,28 +1,28 @@
-# Draws the application icon and packs it as assets\cleanest.ico and assets\cleanest.png.
+# Draws the application icon: assets\cleanest.ico, assets\cleanest.png and, for the title bar,
+# assets\cleanest-small.png.
 Add-Type -AssemblyName System.Drawing
 $assets = Join-Path $PSScriptRoot '..\assets'
 
-function New-Icon([int]$size) {
+# `$shown` is the size it will be seen at, when that is not its own.
+function New-Icon([int]$size, [int]$shown = $size) {
     $bitmap = New-Object Drawing.Bitmap $size, $size
     $g = [Drawing.Graphics]::FromImage($bitmap)
     $g.SmoothingMode = 'AntiAlias'
     $g.PixelOffsetMode = 'HighQuality'
     $g.ScaleTransform($size / 256, $size / 256)
-    $tile = New-Object Drawing.Drawing2D.GraphicsPath
-    $d = 116
-    $tile.AddArc(8, 8, $d, $d, 180, 90); $tile.AddArc(248 - $d, 8, $d, $d, 270, 90)
-    $tile.AddArc(248 - $d, 248 - $d, $d, $d, 0, 90); $tile.AddArc(8, 248 - $d, $d, $d, 90, 90)
-    $tile.CloseFigure()
-    $fill = New-Object Drawing.Drawing2D.LinearGradientBrush (
-        (New-Object Drawing.PointF 0, 0), (New-Object Drawing.PointF 0, 256),
-        [Drawing.Color]::FromArgb(255, 140, 143, 147), [Drawing.Color]::FromArgb(255, 88, 91, 95))
-    $g.FillPath($fill, $tile)
-    # An eye over a smile. Small sizes need heavier shapes to stay legible.
-    $eye, $stroke = if ($size -le 24) { 64, 30 } elseif ($size -le 48) { 60, 26 } else { 56, 22 }
-    $g.FillEllipse([Drawing.Brushes]::White, 128 - $eye / 2, 86 - $eye / 2, $eye, $eye)
-    $pen = New-Object Drawing.Pen ([Drawing.Color]::White), $stroke
-    $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
-    $g.DrawArc($pen, 56, 50, 144, 144, 22, 136)
+    # A white eye over a white smile, with nothing behind them. The thin contour keeps them visible
+    # on a white background. Small sizes need heavier shapes to stay legible.
+    $eye, $stroke, $contour = if ($shown -le 24) { 84, 38, 14 } elseif ($shown -le 48) { 80, 34, 10 } else { 76, 30, 7 }
+    $grey = [Drawing.Color]::FromArgb(255, 95, 98, 102)
+    foreach ($layer in @(@($grey, $contour), @([Drawing.Color]::White, 0))) {
+        $color, $extra = $layer
+        $brush = New-Object Drawing.SolidBrush $color
+        $wide = $eye + 2 * $extra
+        $g.FillEllipse($brush, 128 - $wide / 2, 68 - $wide / 2, $wide, $wide)
+        $pen = New-Object Drawing.Pen $color, ($stroke + 2 * $extra)
+        $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
+        $g.DrawArc($pen, 32, 20, 192, 192, 22, 136)
+    }
     $g.Dispose()
     $stream = New-Object IO.MemoryStream
     $bitmap.Save($stream, [Drawing.Imaging.ImageFormat]::Png)
@@ -45,3 +45,4 @@ foreach ($size in $sizes) {
 foreach ($size in $sizes) { $writer.Write([byte[]]$images[$size]) }
 [IO.File]::WriteAllBytes((Join-Path $assets 'cleanest.ico'), $out.ToArray())
 [IO.File]::WriteAllBytes((Join-Path $assets 'cleanest.png'), $images[256])
+[IO.File]::WriteAllBytes((Join-Path $assets 'cleanest-small.png'), (New-Icon 64 16))

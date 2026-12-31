@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ELEVATION_REQUIRED, HANDLE, HWND, LPARAM, WAIT_OBJECT_0, WPARAM,
+    CloseHandle, ERROR_ELEVATION_REQUIRED, HANDLE, HWND, LPARAM, RECT, WAIT_OBJECT_0, WPARAM,
 };
 use windows::Win32::Security::{
     GetTokenInformation, TOKEN_ELEVATION, TOKEN_ELEVATION_TYPE, TOKEN_INFORMATION_CLASS,
@@ -36,7 +36,8 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, SW_SHOWNORMAL, WM_CLOSE,
+    EnumWindows, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, PostMessageW,
+    SW_SHOWNORMAL, WM_CLOSE,
 };
 use windows::core::{Error, PCWSTR, PWSTR, Result, w};
 
@@ -218,6 +219,19 @@ impl Tree {
         })
     }
 
+    /// Whether it can be told what the processes are doing.
+    pub fn is_observed(&self) -> bool {
+        self.job.is_some()
+    }
+
+    /// Whether any of the processes shows a window.
+    pub fn shows_window(&self) -> bool {
+        let mut search = (self.ids(), false);
+        let list = LPARAM(std::ptr::from_mut(&mut search) as isize);
+        _ = unsafe { EnumWindows(Some(find_window), list) };
+        search.1
+    }
+
     fn accounting(&self) -> Option<JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION> {
         let job = self.job.as_ref()?;
         let mut info = JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION::default();
@@ -236,6 +250,18 @@ impl Tree {
 
     /// The programs that are still running. The path is empty for those that do not tell it.
     pub fn programs(&self) -> Vec<PathBuf> {
+        self.ids()
+            .into_iter()
+            .map(|id| {
+                unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, id) }
+                    .ok()
+                    .and_then(|process| image_path(&OwnedHandle(process)))
+                    .unwrap_or_default()
+            })
+            .collect()
+    }
+
+    fn ids(&self) -> Vec<u32> {
         let Some(job) = &self.job else {
             return Vec::new();
         };
@@ -256,16 +282,7 @@ impl Tree {
         }
         let list = buffer.as_ptr().cast::<JOBOBJECT_BASIC_PROCESS_ID_LIST>();
         let count = unsafe { (*list).NumberOfProcessIdsInList } as usize;
-        buffer[1..=count.min(ROOM)]
-            .iter()
-            .map(|&id| {
-                let access = PROCESS_QUERY_LIMITED_INFORMATION;
-                unsafe { OpenProcess(access, false, id as u32) }
-                    .ok()
-                    .and_then(|process| image_path(&OwnedHandle(process)))
-                    .unwrap_or_default()
-            })
-            .collect()
+        buffer[1..=count.min(ROOM)].iter().map(|&id| id as u32).collect()
     }
 
     /// Looks for new children of the known processes, and returns whether any is running.
@@ -449,6 +466,23 @@ unsafe extern "system" fn close_window(window: HWND, ids: LPARAM) -> windows::co
         }
     }
     true.into()
+}
+
+/// `search` points to a list of processes and to whether one of their windows was found.
+unsafe extern "system" fn find_window(window: HWND, search: LPARAM) -> windows::core::BOOL {
+    let mut id = 0;
+    let mut area = RECT::default();
+    unsafe {
+        GetWindowThreadProcessId(window, Some(&mut id));
+        let (ids, found) = &mut *(search.0 as *mut (Vec<u32>, bool));
+        // Some are visible to Windows, but have no size.
+        *found = ids.contains(&id)
+            && IsWindowVisible(window).as_bool()
+            && GetWindowRect(window, &mut area).is_ok()
+            && area.right > area.left
+            && area.bottom > area.top;
+        (!*found).into()
+    }
 }
 
 /// Starts this program again as administrator. The caller exits once this succeeds.

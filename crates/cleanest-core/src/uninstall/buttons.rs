@@ -31,6 +31,14 @@ pub struct Dialog {
     pub controls: Vec<Control>,
 }
 
+impl Dialog {
+    /// Whether it waits for an answer, instead of showing how the work is going.
+    pub fn asks(&self) -> bool {
+        let any = |kind| self.controls.iter().any(|control| control.kind == kind && control.enabled);
+        any(Kind::Button) && !any(Kind::Progress)
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Choice {
     /// The control to use, as an index.

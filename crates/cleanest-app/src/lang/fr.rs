@@ -39,7 +39,6 @@ pub const STRINGS: Strings = Strings {
     select_all: "Tout sélectionner",
     clear: "Effacer",
     uninstall: "Désinstaller",
-    uninstall_named: "Désinstaller {} ?",
 
     // Categories
     category_all: "Toutes",
@@ -65,23 +64,18 @@ pub const STRINGS: Strings = Strings {
     open_location: "Ouvrir l'emplacement",
     website: "Site web",
     open_website: "Ouvrir le site web",
+    search_online: "Rechercher en ligne",
 
-    // Reviewing an uninstallation
-    step_review: "Vérifier",
+    // Steps and ways of uninstalling
     step_leftovers: "Résidus",
     step_done: "Terminé",
-    elevate_title: "Une seule demande d'autorisation",
+    elevate_text: "En tant qu'administrateur, Cleanest a plus de moyens de supprimer ce qui reste.",
     restart_as_admin: "Redémarrer en tant qu'administrateur",
     needs_admin: "Cette modification nécessite des droits d'administrateur.",
     method_silent: "Silencieuse",
     method_hidden: "Assistant automatique",
-    method_window: "Ouvre un assistant",
     method_recycle: "Va dans la Corbeille",
     method_leftovers: "Résidus uniquement",
-    no_window: "Aucune fenêtre ne s'ouvrira.",
-    silent_mode: "Mode silencieux",
-    restore_point: "Point de restauration",
-    cancel: "Annuler",
 
     // Uninstalling
     uninstalling: "Désinstallation…",
@@ -148,7 +142,7 @@ pub const STRINGS: Strings = Strings {
     freed: "libérés",
     restart_text: "Certains fichiers ne disparaissent qu'après le redémarrage du PC.",
     restart_now: "Redémarrer maintenant",
-    retry: "Réessayer avec son assistant",
+    retry: "Réessayer",
     back_to_apps: "Retour aux applications",
     in_recycle_bin: "{} restent dans la Corbeille jusqu'à ce que vous la vidiez.",
     backup_kept: "Ce qui a été retiré du Registre est conservé dans {}.",
@@ -175,7 +169,7 @@ pub const STRINGS: Strings = Strings {
     elevate_setting: "Toujours ouvrir en tant qu'administrateur",
     elevate_setting_text: "Windows demande une fois à l'ouverture, et non pour chaque application supprimée.",
     quiet_setting: "Préférer le mode silencieux",
-    quiet_setting_text: "Répond aux assistants sans les afficher et, si la désinstallation échoue, supprime l'application directement.",
+    quiet_setting_text: "Essaie toutes les façons de supprimer l'application sans fenêtre. Son assistant ne s'ouvre que si elles échouent toutes.",
     parallel_setting: "Désinstallations simultanées",
     parallel_setting_text: "Seules les silencieuses s'exécutent en parallèle.",
     restore_setting: "Créer un point de restauration",
@@ -219,18 +213,6 @@ pub const STRINGS: Strings = Strings {
     clean_items: &[
         "Nettoyer {} élément",
         "Nettoyer {} éléments",
-    ],
-    elevate_text: &[
-        "{} application pour tous les utilisateurs. Redémarrez en tant qu'administrateur pour que Windows ne demande qu'une fois.",
-        "{} applications pour tous les utilisateurs. Redémarrez en tant qu'administrateur pour que Windows demande une fois, et non pour chacune.",
-    ],
-    uninstall_apps: &[
-        "Désinstaller {} application ?",
-        "Désinstaller {} applications ?",
-    ],
-    open_wizard: &[
-        "{} application ouvrira son assistant.",
-        "{} applications ouvriront leur assistant, une à la fois.",
     ],
     apps_removed: &[
         "application supprimée",

@@ -174,6 +174,8 @@ fn uninstall_apps(names: &[String], interactive: bool, clean: bool, confirmed: b
         quiet: !interactive,
         parallel: 2,
         restore_point: false,
+        // Nobody may be there to follow it.
+        last_resort: false,
     };
     uninstall::run(&targets, options, &Control::default(), |event| match event {
         Event::Started(index) => println!("Uninstalling {}...", targets[index].name),
@@ -181,7 +183,15 @@ fn uninstall_apps(names: &[String], interactive: bool, clean: bool, confirmed: b
             println!("{}: {outcome:?}", targets[index].name);
             outcomes.lock().unwrap()[index] = outcome;
         }
-        Event::RestorePointStarted | Event::RestorePointFinished(_) => {}
+        Event::Trying(index, method) => {
+            let doing = match method {
+                Method::Hidden => "answering its wizard",
+                Method::Direct => "removing it without its uninstaller",
+                _ => return,
+            };
+            println!("{}: {doing}...", targets[index].name);
+        }
+        Event::RestorePointStarted | Event::RestorePointFinished(_) | Event::Postponed(_) => {}
     });
 
     let outcomes = outcomes.into_inner().unwrap();

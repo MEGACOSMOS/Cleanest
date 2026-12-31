@@ -39,7 +39,6 @@ pub const STRINGS: Strings = Strings {
     select_all: "Zaznacz wszystko",
     clear: "Wyczyść",
     uninstall: "Odinstaluj",
-    uninstall_named: "Odinstalować {}?",
 
     // Categories
     category_all: "Wszystkie",
@@ -65,23 +64,18 @@ pub const STRINGS: Strings = Strings {
     open_location: "Otwórz lokalizację",
     website: "Witryna",
     open_website: "Otwórz witrynę",
+    search_online: "Szukaj w internecie",
 
-    // Reviewing an uninstallation
-    step_review: "Przegląd",
+    // Steps and ways of uninstalling
     step_leftovers: "Pozostałości",
     step_done: "Gotowe",
-    elevate_title: "Tylko jedno pytanie o uprawnienia",
+    elevate_text: "Jako administrator Cleanest ma więcej sposobów na usunięcie tego, co zostało.",
     restart_as_admin: "Uruchom ponownie jako administrator",
     needs_admin: "Ta zmiana wymaga uprawnień administratora.",
     method_silent: "Cicho",
     method_hidden: "Automatyczny kreator",
-    method_window: "Otwiera kreator",
     method_recycle: "Trafi do Kosza",
     method_leftovers: "Tylko pozostałości",
-    no_window: "Nie otworzy się żadne okno.",
-    silent_mode: "Tryb cichy",
-    restore_point: "Punkt przywracania",
-    cancel: "Anuluj",
 
     // Uninstalling
     uninstalling: "Odinstalowywanie…",
@@ -148,7 +142,7 @@ pub const STRINGS: Strings = Strings {
     freed: "zwolnione miejsce",
     restart_text: "Niektóre pliki znikną dopiero po ponownym uruchomieniu komputera.",
     restart_now: "Uruchom ponownie teraz",
-    retry: "Spróbuj ponownie z kreatorem",
+    retry: "Spróbuj ponownie",
     back_to_apps: "Wróć do aplikacji",
     in_recycle_bin: "{} pozostanie w Koszu, dopóki go nie opróżnisz.",
     backup_kept: "Elementy usunięte z rejestru są zapisane tutaj: {}.",
@@ -175,7 +169,7 @@ pub const STRINGS: Strings = Strings {
     elevate_setting: "Zawsze otwieraj jako administrator",
     elevate_setting_text: "System Windows pyta raz przy otwieraniu, a nie przy każdej usuwanej aplikacji.",
     quiet_setting: "Preferuj tryb cichy",
-    quiet_setting_text: "Odpowiada kreatorom poza ekranem, a gdy dezinstalator zawiedzie, usuwa aplikację bezpośrednio.",
+    quiet_setting_text: "Próbuje wszystkich sposobów usunięcia aplikacji bez okien. Kreator otwiera się tylko wtedy, gdy wszystkie zawiodą.",
     parallel_setting: "Jednoczesne odinstalowywanie",
     parallel_setting_text: "Równolegle działają tylko ciche dezinstalacje.",
     restore_setting: "Utwórz punkt przywracania",
@@ -223,21 +217,6 @@ pub const STRINGS: Strings = Strings {
         "Wyczyść {} element",
         "Wyczyść {} elementy",
         "Wyczyść {} elementów",
-    ],
-    elevate_text: &[
-        "{} aplikacja dla wszystkich użytkowników. Uruchom ponownie jako administrator, aby system Windows zapytał tylko raz.",
-        "{} aplikacje dla wszystkich użytkowników. Uruchom ponownie jako administrator, aby system Windows zapytał raz, a nie przy każdej z nich.",
-        "{} aplikacji dla wszystkich użytkowników. Uruchom ponownie jako administrator, aby system Windows zapytał raz, a nie przy każdej z nich.",
-    ],
-    uninstall_apps: &[
-        "Odinstalować {} aplikację?",
-        "Odinstalować {} aplikacje?",
-        "Odinstalować {} aplikacji?",
-    ],
-    open_wizard: &[
-        "{} aplikacja otworzy swój kreator.",
-        "{} aplikacje otworzą swoje kreatory, jedna po drugiej.",
-        "{} aplikacji otworzy swoje kreatory, jedna po drugiej.",
     ],
     apps_removed: &[
         "usunięta aplikacja",

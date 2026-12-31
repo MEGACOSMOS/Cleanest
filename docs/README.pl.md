@@ -67,10 +67,10 @@ programów 32-bitowych (`WOW6432Node`).
 ## Po cichu od początku do końca
 
 Cleanest rozpoznaje, w czym powstał dany dezinstalator, i uruchamia go z odpowiednimi cichymi
-parametrami, więc nie otwiera się żaden kreator. Przed rozpoczęciem widać, które aplikacje zostaną
-usunięte po cichu, a które nie.
+parametrami, więc nie otwiera się żaden kreator. Zaczyna od razu po kliknięciu Odinstaluj i
+pokazuje, w jaki sposób usuwana jest każda aplikacja.
 
-![Przegląd trzech aplikacji, wszystkie ciche: nie otworzy się żadne okno](review.png)
+![Odinstalowywanie czterech aplikacji: dwie są gotowe, a kreator trzeciej dostaje odpowiedzi automatycznie](uninstalling.png)
 
 Rozpoznaje Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop i Chocolatey oraz każdą aplikację, która podaje własne ciche
@@ -90,6 +90,9 @@ polecenie. Usuwa też gry ze Steam, kasując ich pliki.
   przenosi jej folder do Kosza i usuwa jej skróty, usługi, zaplanowane zadania oraz wpis na liście
   aplikacji, a wcześniej zapisuje kopię kluczy rejestru. Odmawia tego w przypadku antywirusów, sieci
   VPN, sterowników i folderów, które mogą należeć nie tylko do tej aplikacji.
+- **Nie poddaje się.** Gdy jeden sposób zawiedzie, Cleanest od razu przechodzi do następnego.
+  Dopiero gdy zawiodą wszystkie, kreator otwiera się dla Ciebie, po zakończeniu pozostałych
+  aplikacji.
 - **Sprawdzone na końcu.** Cokolwiek powie dezinstalator, Cleanest upewnia się, że aplikacji
   naprawdę już nie ma.
 - **Z wiersza polecenia.** To polecenie odinstalowuje aplikację i czyści jej bezpieczne
@@ -104,8 +107,10 @@ polecenie. Usuwa też gry ze Steam, kasując ich pliki.
 
 - **Znajduje więcej niż Ustawienia systemu Windows.** Programy z rejestru, Microsoft Store, Steam,
   Scoop, Chocolatey i programy, o których system Windows nie wie.
-- **Jedno okno.** Przegląd, śledzenie postępu, sprawdzanie pozostałości i wynik to kroki na tej
-  samej stronie, a nie stos wyskakujących okien.
+- **Jedno okno.** Śledzenie postępu, sprawdzanie pozostałości i wynik to kroki na tej samej stronie,
+  a nie stos wyskakujących okien.
+- **Szukanie w internecie.** Kliknij aplikację prawym przyciskiem myszy, aby wyszukać jej nazwę w
+  internecie.
 - **Autostart.** Zobacz, co uruchamia się z systemem Windows, i wyłącz to, czego nie potrzebujesz.
 - **Stworzony dla Windows 11.** Natywny interfejs WinUI 3, jasny i ciemny, z płynnymi animacjami.
 

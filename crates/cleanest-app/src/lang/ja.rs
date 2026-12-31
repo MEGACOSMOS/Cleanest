@@ -39,7 +39,6 @@ pub const STRINGS: Strings = Strings {
     select_all: "すべて選択",
     clear: "選択を解除",
     uninstall: "アンインストール",
-    uninstall_named: "{} をアンインストールしますか?",
 
     // Categories
     category_all: "すべて",
@@ -65,23 +64,18 @@ pub const STRINGS: Strings = Strings {
     open_location: "場所を開く",
     website: "Web サイト",
     open_website: "Web サイトを開く",
+    search_online: "オンラインで検索",
 
-    // Reviewing an uninstallation
-    step_review: "確認",
+    // Steps and ways of uninstalling
     step_leftovers: "残存項目",
     step_done: "完了",
-    elevate_title: "許可の確認は 1 回だけ",
+    elevate_text: "管理者として実行すると、残ったアプリを削除する方法が増えます。",
     restart_as_admin: "管理者として再起動",
     needs_admin: "この変更には管理者権限が必要です。",
     method_silent: "サイレント",
     method_hidden: "ウィザードを自動操作",
-    method_window: "ウィザードを開きます",
     method_recycle: "ごみ箱に移動します",
     method_leftovers: "残存項目のみ",
-    no_window: "ウィンドウは開きません。",
-    silent_mode: "サイレント モード",
-    restore_point: "復元ポイント",
-    cancel: "キャンセル",
 
     // Uninstalling
     uninstalling: "アンインストールしています…",
@@ -148,7 +142,7 @@ pub const STRINGS: Strings = Strings {
     freed: "解放した容量",
     restart_text: "一部のファイルは PC の再起動後に削除されます。",
     restart_now: "今すぐ再起動",
-    retry: "ウィザードで再試行",
+    retry: "再試行",
     back_to_apps: "アプリに戻る",
     in_recycle_bin: "{} はごみ箱を空にするまで残ります。",
     backup_kept: "レジストリから削除した内容は {} に保存されています。",
@@ -175,7 +169,7 @@ pub const STRINGS: Strings = Strings {
     elevate_setting: "常に管理者として開く",
     elevate_setting_text: "確認は開くときの 1 回だけで、アプリを削除するたびには表示されません。",
     quiet_setting: "サイレント モードを優先",
-    quiet_setting_text: "ウィザードには画面に出さずに応答し、アンインストーラーが失敗した場合はアプリを直接削除します。",
+    quiet_setting_text: "ウィンドウを出さずに削除する方法をすべて試します。どれも失敗した場合だけウィザードを開きます。",
     parallel_setting: "同時アンインストール数",
     parallel_setting_text: "並行して実行されるのはサイレントのものだけです。",
     restore_setting: "復元ポイントを作成",
@@ -215,15 +209,6 @@ pub const STRINGS: Strings = Strings {
     ],
     clean_items: &[
         "{} 個の項目を削除",
-    ],
-    elevate_text: &[
-        "すべてのユーザー向けのアプリが {} 個あります。管理者として再起動すると、Windows の確認は 1 回だけになります。",
-    ],
-    uninstall_apps: &[
-        "{} 個のアプリをアンインストールしますか?",
-    ],
-    open_wizard: &[
-        "{} 個のアプリがウィザードを順番に開きます。",
     ],
     apps_removed: &[
         "削除したアプリ",

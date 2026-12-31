@@ -39,7 +39,6 @@ pub const STRINGS: Strings = Strings {
     select_all: "Seleziona tutto",
     clear: "Deseleziona",
     uninstall: "Disinstalla",
-    uninstall_named: "Disinstallare {}?",
 
     // Categories
     category_all: "Tutte",
@@ -65,23 +64,18 @@ pub const STRINGS: Strings = Strings {
     open_location: "Apri percorso",
     website: "Sito web",
     open_website: "Apri sito web",
+    search_online: "Cerca online",
 
-    // Reviewing an uninstallation
-    step_review: "Verifica",
+    // Steps and ways of uninstalling
     step_leftovers: "Residui",
     step_done: "Fine",
-    elevate_title: "Una sola richiesta di autorizzazione",
+    elevate_text: "Come amministratore, Cleanest ha più modi per rimuovere ciò che resta.",
     restart_as_admin: "Riavvia come amministratore",
     needs_admin: "Questa modifica richiede diritti di amministratore.",
     method_silent: "Silenziosa",
     method_hidden: "Procedura guidata automatica",
-    method_window: "Apre una procedura guidata",
     method_recycle: "Va nel Cestino",
     method_leftovers: "Solo residui",
-    no_window: "Non si aprirà nessuna finestra.",
-    silent_mode: "Modalità silenziosa",
-    restore_point: "Punto di ripristino",
-    cancel: "Annulla",
 
     // Uninstalling
     uninstalling: "Disinstallazione…",
@@ -148,7 +142,7 @@ pub const STRINGS: Strings = Strings {
     freed: "liberati",
     restart_text: "Alcuni file scompaiono solo dopo il riavvio del PC.",
     restart_now: "Riavvia ora",
-    retry: "Riprova con la procedura guidata",
+    retry: "Riprova",
     back_to_apps: "Torna alle app",
     in_recycle_bin: "{} restano nel Cestino finché non lo svuoti.",
     backup_kept: "Ciò che è stato tolto dal Registro è conservato in {}.",
@@ -175,7 +169,7 @@ pub const STRINGS: Strings = Strings {
     elevate_setting: "Apri sempre come amministratore",
     elevate_setting_text: "Windows chiede una volta all'apertura, non per ogni app rimossa.",
     quiet_setting: "Preferisci la modalità silenziosa",
-    quiet_setting_text: "Risponde alle procedure guidate senza mostrarle e, se la disinstallazione non riesce, rimuove l'app direttamente.",
+    quiet_setting_text: "Prova tutti i modi per rimuovere l'app senza finestre. La procedura guidata si apre solo se falliscono tutti.",
     parallel_setting: "Disinstallazioni simultanee",
     parallel_setting_text: "Solo quelle silenziose vengono eseguite in parallelo.",
     restore_setting: "Crea un punto di ripristino",
@@ -219,18 +213,6 @@ pub const STRINGS: Strings = Strings {
     clean_items: &[
         "Pulisci {} elemento",
         "Pulisci {} elementi",
-    ],
-    elevate_text: &[
-        "{} app per tutti gli utenti. Riavvia come amministratore perché Windows chieda una sola volta.",
-        "{} app per tutti gli utenti. Riavvia come amministratore perché Windows chieda una volta e non per ognuna.",
-    ],
-    uninstall_apps: &[
-        "Disinstallare {} app?",
-        "Disinstallare {} app?",
-    ],
-    open_wizard: &[
-        "{} app aprirà la sua procedura guidata.",
-        "{} app apriranno la loro procedura guidata, una alla volta.",
     ],
     apps_removed: &[
         "app rimossa",

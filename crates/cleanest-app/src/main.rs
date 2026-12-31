@@ -6,6 +6,7 @@ mod lang;
 mod pages;
 mod shell;
 mod theme;
+mod web;
 mod widgets;
 mod work;
 

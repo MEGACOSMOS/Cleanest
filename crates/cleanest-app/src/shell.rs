@@ -1,11 +1,11 @@
 //! The window: its state, and how messages change it.
 
-use crate::flow::{Cleanup, Flow, ItemState, Stage};
+use crate::flow::{Cleanup, Flow, Stage};
 use crate::lang::{Lang, fill};
 use crate::theme::{self, Palette};
 use crate::widgets::{app_row, leftover_row};
 use crate::work::{self, Feed, Job};
-use crate::{demo, pages};
+use crate::{demo, pages, web};
 use cleanest_core::leftovers::{Confidence, Leftover, Target};
 use cleanest_core::platform::{env, process, shell as explorer};
 use cleanest_core::settings::{Settings, Theme};
@@ -185,9 +185,7 @@ pub enum Message {
     Escape,
     Export(bool),
 
-    Review,
-    FlowQuiet(bool),
-    Start,
+    Uninstall,
     Skip(usize),
     Stop,
     Retry,
@@ -352,7 +350,6 @@ impl Component for Shell {
                         .filter(|app| !app.protected && resume.contains(&app.id))
                         .map(|app| app.id.clone())
                         .collect();
-                    self.review();
                 }
                 self.reload_orphans(context);
             }
@@ -381,7 +378,7 @@ impl Component for Shell {
                     self.arrange();
                 }
             }
-            Message::App(action) => self.app_action(action),
+            Message::App(action) => self.app_action(action, context),
             Message::CloseDetails => self.details_open = false,
             Message::SelectVisible => {
                 self.selected.extend(
@@ -405,13 +402,10 @@ impl Component for Shell {
             }
             Message::Export(json) => self.export(json, context),
 
-            Message::Review => self.review(),
-            Message::FlowQuiet(on) => {
-                if let Some(flow) = &mut self.flow {
-                    flow.set_quiet(on);
-                }
+            Message::Uninstall => {
+                let apps = self.selected_apps().cloned().collect();
+                self.uninstall(apps, context);
             }
-            Message::Start => self.start(context),
             Message::Skip(index) => {
                 if let Some(flow) = &self.flow {
                     flow.control.skip(index);
@@ -425,8 +419,7 @@ impl Component for Shell {
             Message::Retry => {
                 if let Some(flow) = self.flow.take() {
                     let apps = flow.remaining().map(|(app, _)| Arc::clone(app)).collect();
-                    // The silent attempt failed, so let the uninstallers show what is wrong.
-                    self.flow = Some(Flow::new(apps, false));
+                    self.uninstall(apps, context);
                 }
             }
             Message::Finish => {
@@ -580,15 +573,6 @@ impl Shell {
         self.apps
             .iter()
             .filter(|app| self.selected.contains(&app.id))
-    }
-
-    /// Whether restarting as administrator would avoid prompts for the current uninstallation.
-    pub fn should_elevate(&self) -> bool {
-        !self.elevated
-            && self
-                .flow
-                .as_ref()
-                .is_some_and(|flow| flow.needing_admin() > 0)
     }
 
     fn animate_loading(&mut self, context: &ComponentContext<Self>) {
@@ -816,13 +800,14 @@ impl Shell {
         }
     }
 
-    fn app_action(&mut self, action: app_row::Action) {
+    fn app_action(&mut self, action: app_row::Action, context: &ComponentContext<Self>) {
         use app_row::Action;
         let (Action::Toggle(id)
         | Action::Open(id)
         | Action::Uninstall(id)
         | Action::Reveal(id)
-        | Action::Website(id)) = &action;
+        | Action::Website(id)
+        | Action::Search(id)) = &action;
         let Some(app) = self.apps.iter().find(|app| app.id == *id).cloned() else {
             return;
         };
@@ -837,10 +822,9 @@ impl Shell {
                 self.details_open = !(self.details_open && same);
                 self.details = Some(app);
             }
-            Action::Uninstall(id) => {
+            Action::Uninstall(_) => {
                 if !app.protected {
-                    self.selected = BTreeSet::from([id]);
-                    self.review();
+                    self.uninstall(vec![app], context);
                 }
             }
             Action::Reveal(_) => {
@@ -853,46 +837,40 @@ impl Shell {
                     explorer::open(website);
                 }
             }
+            Action::Search(_) => explorer::open(web::search(&app.name)),
         }
     }
 
-    /// Opens the review step for the selection. Nothing runs until it is confirmed there.
-    fn review(&mut self) {
+    /// Starts to remove applications at once, and shows how it goes.
+    fn uninstall(&mut self, apps: Vec<Arc<App>>, context: &ComponentContext<Self>) {
+        if apps.is_empty() {
+            return;
+        }
+        self.details_open = false;
+        self.page = Page::Flow;
         if self.flow.as_ref().is_some_and(Flow::is_busy) {
-            self.page = Page::Flow;
+            // They stay chosen in the list, for when the current ones are done.
+            self.selected.extend(apps.iter().map(|app| app.id.clone()));
             return;
         }
-        let apps = self.selected_apps().cloned().collect::<Vec<_>>();
-        if !apps.is_empty() {
-            self.details_open = false;
-            self.flow = Some(Flow::new(apps, self.settings.quiet));
-            self.page = Page::Flow;
+        for app in &apps {
+            self.selected.remove(&app.id);
         }
-    }
-
-    fn start(&mut self, context: &ComponentContext<Self>) {
-        let scan = work::scan_options(&self.settings);
-        let Some(flow) = &mut self.flow else {
-            return;
-        };
-        if flow.stage != Stage::Review {
-            return;
-        }
-        flow.stage = Stage::Running;
-        flow.states = vec![ItemState::Waiting; flow.apps.len()];
-        self.selected.clear();
+        let flow = Flow::new(apps, self.settings.quiet);
         let job = Job {
             apps: flow.apps.iter().map(|app| app.as_ref().clone()).collect(),
             options: uninstall::Options {
-                quiet: flow.quiet,
+                quiet: self.settings.quiet,
                 parallel: self.settings.parallel,
                 restore_point: self.settings.restore_point && self.elevated,
+                last_resort: true,
             },
             find_leftovers: self.settings.find_leftovers,
-            scan,
+            scan: work::scan_options(&self.settings),
             control: Arc::clone(&flow.control),
             demo: self.launch.demo,
         };
+        self.flow = Some(flow);
         work::uninstall(job, context);
     }
 
@@ -913,11 +891,10 @@ impl Shell {
         let ids = self
             .flow
             .as_ref()
-            .filter(|flow| flow.stage == Stage::Review)
+            .filter(|flow| flow.stage == Stage::Done)
             .map(|flow| {
-                flow.apps
-                    .iter()
-                    .map(|app| app.id.clone())
+                flow.remaining()
+                    .map(|(app, _)| app.id.clone())
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();

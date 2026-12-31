@@ -39,7 +39,6 @@ pub const STRINGS: Strings = Strings {
     select_all: "Selecionar tudo",
     clear: "Limpar",
     uninstall: "Desinstalar",
-    uninstall_named: "Desinstalar {}?",
 
     // Categories
     category_all: "Todos",
@@ -65,23 +64,18 @@ pub const STRINGS: Strings = Strings {
     open_location: "Abrir local",
     website: "Site",
     open_website: "Abrir site",
+    search_online: "Pesquisar online",
 
-    // Reviewing an uninstallation
-    step_review: "Revisar",
+    // Steps and ways of uninstalling
     step_leftovers: "Detritos",
     step_done: "Concluído",
-    elevate_title: "Um único pedido de permissão",
+    elevate_text: "Como administrador, o Cleanest tem mais formas de remover o que falta.",
     restart_as_admin: "Reiniciar como administrador",
     needs_admin: "Esta alteração precisa de permissões de administrador.",
     method_silent: "Silencioso",
     method_hidden: "Assistente automático",
-    method_window: "Abre um assistente",
     method_recycle: "Vai para a Lixeira",
     method_leftovers: "Somente detritos",
-    no_window: "Nenhuma janela será aberta.",
-    silent_mode: "Modo silencioso",
-    restore_point: "Ponto de restauração",
-    cancel: "Cancelar",
 
     // Uninstalling
     uninstalling: "Desinstalando…",
@@ -148,7 +142,7 @@ pub const STRINGS: Strings = Strings {
     freed: "liberados",
     restart_text: "Alguns arquivos só desaparecem depois que o PC é reiniciado.",
     restart_now: "Reiniciar agora",
-    retry: "Tentar de novo com o assistente",
+    retry: "Tentar de novo",
     back_to_apps: "Voltar aos aplicativos",
     in_recycle_bin: "{} continuam na Lixeira até você esvaziá-la.",
     backup_kept: "O que saiu do Registro está guardado em {}.",
@@ -175,7 +169,7 @@ pub const STRINGS: Strings = Strings {
     elevate_setting: "Sempre abrir como administrador",
     elevate_setting_text: "O Windows pergunta uma vez ao abrir, e não a cada aplicativo removido.",
     quiet_setting: "Preferir modo silencioso",
-    quiet_setting_text: "Responde aos assistentes sem mostrá-los e, se o desinstalador falhar, remove o aplicativo diretamente.",
+    quiet_setting_text: "Tenta todas as formas de remover o aplicativo sem janelas. O assistente só abre se todas falharem.",
     parallel_setting: "Desinstalações simultâneas",
     parallel_setting_text: "Somente as silenciosas são executadas em paralelo.",
     restore_setting: "Criar ponto de restauração",
@@ -219,18 +213,6 @@ pub const STRINGS: Strings = Strings {
     clean_items: &[
         "Limpar {} item",
         "Limpar {} itens",
-    ],
-    elevate_text: &[
-        "{} aplicativo para todos os usuários. Reinicie como administrador para o Windows perguntar uma só vez.",
-        "{} aplicativos para todos os usuários. Reinicie como administrador para o Windows perguntar uma vez, e não para cada um.",
-    ],
-    uninstall_apps: &[
-        "Desinstalar {} aplicativo?",
-        "Desinstalar {} aplicativos?",
-    ],
-    open_wizard: &[
-        "{} aplicativo abrirá seu assistente.",
-        "{} aplicativos abrirão seus assistentes, um de cada vez.",
     ],
     apps_removed: &[
         "aplicativo removido",

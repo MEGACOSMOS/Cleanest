@@ -68,10 +68,10 @@ programas de 32 bits (`WOW6432Node`).
 ## Silencioso do princípio ao fim
 
 O Cleanest reconhece como cada desinstalador foi feito e corre-o com os parâmetros silenciosos dele,
-por isso não se abre nenhum assistente. Antes de começar, vês que aplicações são removidas em
-silêncio e quais não são.
+por isso não se abre nenhum assistente. Começa assim que carregas em Desinstalar e mostra como cada
+aplicação está a ser removida.
 
-![Revisão de três aplicações, todas silenciosas: nenhuma janela vai abrir](review.png)
+![Quatro aplicações a ser desinstaladas: duas já estão, e o assistente da terceira é respondido automaticamente](uninstalling.png)
 
 Reconhece Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop e Chocolatey, e qualquer aplicação que declare o seu próprio comando
@@ -91,6 +91,8 @@ silencioso. Também remove jogos Steam, apagando os ficheiros deles.
   aplicação, manda a pasta dela para a Reciclagem e remove os atalhos, os serviços, as tarefas
   agendadas e a entrada na lista de aplicações, depois de copiar as chaves do registo. Recusa-se a
   fazê-lo em antivírus, VPN, controladores e pastas que possam não ser só dessa aplicação.
+- **Não desiste.** Quando uma forma falha, o Cleanest passa logo à seguinte. Só se falharem todas é
+  que o assistente se abre para ti, depois de as outras aplicações terminarem.
 - **Verificado no fim.** Diga o desinstalador o que disser, o Cleanest confirma que a aplicação
   desapareceu mesmo.
 - **Pela linha de comandos.** Isto desinstala uma aplicação e limpa os detritos seguros dela,
@@ -104,8 +106,9 @@ silencioso. Também remove jogos Steam, apagando os ficheiros deles.
 
 - **Encontra mais do que as Definições do Windows.** Programas do registo, Microsoft Store, Steam,
   Scoop, Chocolatey e programas que o Windows não conhece.
-- **Uma só janela.** Rever, acompanhar, verificar os detritos e ver o resultado são etapas da mesma
-  página, e não uma pilha de pop-ups.
+- **Uma só janela.** Acompanhar, verificar os detritos e ver o resultado são etapas da mesma página,
+  e não uma pilha de pop-ups.
+- **Pesquisa online.** Clica com o botão direito numa aplicação para pesquisar o nome dela online.
 - **Arranque.** Vê o que arranca com o Windows e desliga o que não precisas.
 - **Feito para o Windows 11.** WinUI 3 nativo, claro e escuro, com animações suaves.
 

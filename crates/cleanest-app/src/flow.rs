@@ -1,4 +1,4 @@
-//! One uninstallation, from review to the final summary.
+//! One uninstallation, from the first click to the final summary.
 
 use cleanest_core::leftovers::{Confidence, Evidence, Leftover, Report};
 use cleanest_core::App;
@@ -8,7 +8,6 @@ use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum Stage {
-    Review,
     Running,
     Leftovers,
     Done,
@@ -84,9 +83,7 @@ pub struct Flow {
     pub apps: Vec<Arc<App>>,
     pub states: Vec<ItemState>,
     pub control: Arc<Control>,
-    /// Starts as the general preference, and can be changed for this run only.
-    pub quiet: bool,
-    /// How each application will be removed, so that nobody is surprised by a window.
+    /// How each application is being removed. It changes when one way fails and the next begins.
     pub methods: Vec<Method>,
     /// Creating the restore point, before the first uninstaller starts.
     pub preparing: bool,
@@ -104,12 +101,11 @@ pub struct Flow {
 impl Flow {
     pub fn new(apps: Vec<Arc<App>>, quiet: bool) -> Self {
         Self {
-            stage: Stage::Review,
+            stage: Stage::Running,
             states: vec![ItemState::Waiting; apps.len()],
             methods: apps.iter().map(|app| Method::of(app, quiet)).collect(),
             apps,
             control: Arc::default(),
-            quiet,
             preparing: false,
             searching: false,
             cleanup: Cleanup::default(),
@@ -120,18 +116,13 @@ impl Flow {
         }
     }
 
-    pub fn set_quiet(&mut self, quiet: bool) {
-        self.quiet = quiet;
-        self.methods = self.apps.iter().map(|app| Method::of(app, quiet)).collect();
-    }
-
-    /// How many applications can only be removed with administrator rights.
-    pub fn needing_admin(&self) -> usize {
-        self.apps
-            .iter()
-            .zip(&self.methods)
-            .filter(|(app, method)| app.needs_admin() && **method != Method::LeftoversOnly)
-            .count()
+    /// Whether something remains that could go with administrator rights.
+    pub fn needs_admin(&self) -> bool {
+        self.remaining().any(|(app, outcome)| match outcome {
+            Outcome::Skipped => false,
+            Outcome::NeedsAdmin => true,
+            _ => app.needs_admin(),
+        })
     }
 
     /// Whether an uninstaller is waiting for the user.
@@ -150,7 +141,6 @@ impl Flow {
     /// seen.
     pub fn is_docked(&self) -> bool {
         match self.stage {
-            Stage::Review => false,
             Stage::Running | Stage::Leftovers => true,
             Stage::Done => !self.seen,
         }
@@ -161,6 +151,8 @@ impl Flow {
             Event::RestorePointStarted => self.preparing = true,
             Event::RestorePointFinished(_) => self.preparing = false,
             Event::Started(index) => self.states[index] = ItemState::Running,
+            Event::Trying(index, method) => self.methods[index] = method,
+            Event::Postponed(index) => self.states[index] = ItemState::Waiting,
             Event::Finished(index, outcome) => self.states[index] = ItemState::Finished(outcome),
         }
     }
@@ -244,7 +236,7 @@ impl Flow {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cleanest_core::Source;
+    use cleanest_core::{Scope, Source};
     use cleanest_core::leftovers::{Evidence, Target};
 
     fn item(name: &str, evidence: Evidence, size: u64) -> Leftover {
@@ -304,8 +296,7 @@ mod tests {
     fn docked_from_the_start_until_the_summary_is_seen() {
         let app = |id: &str| Arc::new(App::new(id, id, Source::Desktop));
         let mut flow = Flow::new(vec![app("1"), app("2")], true);
-        assert!(!flow.is_docked());
-        flow.stage = Stage::Running;
+        assert!(flow.is_docked());
         assert_eq!(flow.running().count(), 0);
         flow.apply(Event::Started(1));
         assert_eq!(flow.running().map(|app| app.id.as_str()).collect::<Vec<_>>(), ["2"]);
@@ -316,6 +307,26 @@ mod tests {
         assert!(flow.is_docked());
         flow.seen = true;
         assert!(!flow.is_docked());
+    }
+
+    #[test]
+    fn follows_each_way_of_removing() {
+        let mut app = App::new("1", "First", Source::Desktop);
+        app.scope = Scope::Machine;
+        let mut flow = Flow::new(vec![Arc::new(app)], true);
+        flow.apply(Event::Started(0));
+        flow.apply(Event::Trying(0, Method::Hidden));
+        assert!(!flow.follows_wizard());
+        // Everything failed, so its wizard waits for the others to end.
+        flow.apply(Event::Postponed(0));
+        assert_eq!((flow.finished(), flow.running().count()), (0, 0));
+        flow.apply(Event::Started(0));
+        flow.apply(Event::Trying(0, Method::Window));
+        assert!(flow.follows_wizard());
+        flow.apply(Event::Finished(0, Outcome::Skipped));
+        assert!(!flow.needs_admin());
+        flow.apply(Event::Finished(0, Outcome::StillInstalled));
+        assert!(flow.needs_admin());
     }
 
     #[test]

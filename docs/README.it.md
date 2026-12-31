@@ -68,10 +68,10 @@ dei programmi a 32 bit (`WOW6432Node`).
 ## Silenzioso dall'inizio alla fine
 
 Cleanest riconosce come è stato creato ogni programma di disinstallazione e lo esegue con i suoi
-parametri silenziosi, quindi non si apre nessuna procedura guidata. Prima di iniziare vedi quali app
-vengono rimosse in silenzio e quali no.
+parametri silenziosi, quindi non si apre nessuna procedura guidata. Inizia appena premi Disinstalla
+e mostra come viene rimossa ogni app.
 
-![Verifica di tre app, tutte silenziose: non si aprirà nessuna finestra](review.png)
+![Quattro app in fase di disinstallazione: due sono finite, e alla procedura guidata della terza si risponde automaticamente](uninstalling.png)
 
 Riconosce Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop e Chocolatey, e qualsiasi app che dichiari un proprio comando
@@ -91,6 +91,8 @@ silenzioso. Rimuove anche i giochi di Steam, eliminandone i file.
   cartella nel Cestino e rimuove i collegamenti, i servizi, le attività pianificate e la voce
   nell'elenco delle app, dopo aver salvato le chiavi del Registro. Si rifiuta di farlo con
   antivirus, VPN, driver e cartelle che potrebbero non essere solo di quell'app.
+- **Non si arrende.** Quando un modo non riesce, Cleanest passa subito al successivo. Solo se
+  falliscono tutti la procedura guidata si apre per te, dopo che le altre app hanno finito.
 - **Controllato alla fine.** Qualunque cosa dica il programma di disinstallazione, Cleanest conferma
   che l'app non c'è davvero più.
 - **Dalla riga di comando.** Questo comando disinstalla un'app e pulisce i suoi residui sicuri, file
@@ -104,8 +106,9 @@ silenzioso. Rimuove anche i giochi di Steam, eliminandone i file.
 
 - **Trova più delle Impostazioni di Windows.** Programmi del Registro, Microsoft Store, Steam,
   Scoop, Chocolatey e programmi che Windows non conosce.
-- **Una sola finestra.** Verificare, seguire, controllare i residui e vedere il risultato sono
-  passaggi della stessa pagina, non una pila di popup.
+- **Una sola finestra.** Seguire, controllare i residui e vedere il risultato sono passaggi della
+  stessa pagina, non una pila di popup.
+- **Ricerca online.** Fai clic destro su un'app per cercarne il nome online.
 - **Avvio.** Guarda che cosa si avvia con Windows e disattiva ciò che non ti serve.
 - **Fatto per Windows 11.** WinUI 3 nativo, chiaro e scuro, con animazioni fluide.
 

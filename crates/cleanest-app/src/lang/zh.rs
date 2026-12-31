@@ -39,7 +39,6 @@ pub const STRINGS: Strings = Strings {
     select_all: "全选",
     clear: "清除选择",
     uninstall: "卸载",
-    uninstall_named: "要卸载 {} 吗？",
 
     // Categories
     category_all: "全部",
@@ -65,23 +64,18 @@ pub const STRINGS: Strings = Strings {
     open_location: "打开位置",
     website: "网站",
     open_website: "打开网站",
+    search_online: "在线搜索",
 
-    // Reviewing an uninstallation
-    step_review: "检查",
+    // Steps and ways of uninstalling
     step_leftovers: "残留",
     step_done: "完成",
-    elevate_title: "只需授权一次",
+    elevate_text: "以管理员身份运行时，Cleanest 有更多方式移除剩下的应用。",
     restart_as_admin: "以管理员身份重新启动",
     needs_admin: "此更改需要管理员权限。",
     method_silent: "静默",
     method_hidden: "自动完成向导",
-    method_window: "会打开向导",
     method_recycle: "移到回收站",
     method_leftovers: "仅残留",
-    no_window: "不会打开任何窗口。",
-    silent_mode: "静默模式",
-    restore_point: "还原点",
-    cancel: "取消",
 
     // Uninstalling
     uninstalling: "正在卸载…",
@@ -148,7 +142,7 @@ pub const STRINGS: Strings = Strings {
     freed: "已释放",
     restart_text: "部分文件要在重启电脑后才会消失。",
     restart_now: "立即重启",
-    retry: "使用向导重试",
+    retry: "重试",
     back_to_apps: "返回应用",
     in_recycle_bin: "清空回收站之前，仍有 {} 留在其中。",
     backup_kept: "从注册表中移除的内容保存在 {}。",
@@ -175,7 +169,7 @@ pub const STRINGS: Strings = Strings {
     elevate_setting: "始终以管理员身份打开",
     elevate_setting_text: "Windows 只在打开时询问一次，而不是每卸载一个应用都询问。",
     quiet_setting: "优先使用静默模式",
-    quiet_setting_text: "在后台自动完成向导；如果卸载程序失败，则直接移除应用。",
+    quiet_setting_text: "尝试所有无窗口移除应用的方式，全部失败时才会打开其向导。",
     parallel_setting: "同时卸载数",
     parallel_setting_text: "只有静默卸载会并行运行。",
     restore_setting: "创建还原点",
@@ -215,15 +209,6 @@ pub const STRINGS: Strings = Strings {
     ],
     clean_items: &[
         "清理 {} 个项目",
-    ],
-    elevate_text: &[
-        "有 {} 个面向所有用户的应用。以管理员身份重新启动后，Windows 只会询问一次。",
-    ],
-    uninstall_apps: &[
-        "要卸载 {} 个应用吗？",
-    ],
-    open_wizard: &[
-        "{} 个应用将依次打开各自的向导。",
     ],
     apps_removed: &[
         "已卸载的应用",

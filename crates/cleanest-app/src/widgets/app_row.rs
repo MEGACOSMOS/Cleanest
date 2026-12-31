@@ -13,6 +13,7 @@ pub enum Action {
     Uninstall(String),
     Reveal(String),
     Website(String),
+    Search(String),
 }
 
 #[derive(Clone, PartialEq)]
@@ -152,6 +153,7 @@ impl Component for AppRow {
         if app.website.is_some() {
             menu.push(MenuItem::item("website", lang.open_website));
         }
+        menu.push(MenuItem::item("search", lang.search_online));
         let on_action = input.on_action.clone();
         let id = app.id.clone();
         let on_menu = move |key: Key| {
@@ -160,6 +162,7 @@ impl Component for AppRow {
                 Some("details") => Action::Open,
                 Some("reveal") => Action::Reveal,
                 Some("website") => Action::Website,
+                Some("search") => Action::Search,
                 _ => return,
             };
             on_action.call(make(id.clone()));

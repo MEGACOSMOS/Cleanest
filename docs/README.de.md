@@ -69,10 +69,10 @@ die der 32-Bit-Programme (`WOW6432Node`).
 ## Still von Anfang bis Ende
 
 Cleanest erkennt, womit ein Deinstallationsprogramm erstellt wurde, und startet es mit den passenden
-stillen Parametern, sodass sich kein Assistent öffnet. Vor dem Start sehen Sie, welche Apps still
-entfernt werden und welche nicht.
+stillen Parametern, sodass sich kein Assistent öffnet. Es beginnt, sobald Sie auf Deinstallieren
+klicken, und zeigt, wie jede App entfernt wird.
 
-![Prüfung von drei Apps, alle still: Es öffnet sich kein Fenster](review.png)
+![Deinstallation von vier Apps: Zwei sind fertig, und der Assistent der dritten wird automatisch beantwortet](uninstalling.png)
 
 Erkannt werden Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop und Chocolatey sowie jede App, die einen eigenen stillen Befehl
@@ -93,6 +93,8 @@ angibt. Auch Steam-Spiele entfernt Cleanest, indem es ihre Dateien löscht.
   Aufgaben und den Eintrag in der App-Liste, nachdem es die Registrierungsschlüssel gesichert hat.
   Bei Virenschutz, VPNs, Treibern und Ordnern, die vielleicht nicht nur dieser App gehören, lehnt es
   das ab.
+- **Es gibt nicht auf.** Scheitert ein Weg, geht Cleanest sofort zum nächsten über. Nur wenn alle
+  scheitern, öffnet sich der Assistent für Sie, sobald die anderen Apps fertig sind.
 - **Am Ende geprüft.** Was das Deinstallationsprogramm auch meldet: Cleanest vergewissert sich, dass
   die App wirklich weg ist.
 - **Über die Befehlszeile.** Dieser Befehl deinstalliert eine App und bereinigt ihre sicheren Reste,
@@ -107,8 +109,10 @@ angibt. Auch Steam-Spiele entfernt Cleanest, indem es ihre Dateien löscht.
 
 - **Findet mehr als die Windows-Einstellungen.** Programme aus der Registrierung, Microsoft Store,
   Steam, Scoop, Chocolatey und Programme, die Windows nicht kennt.
-- **Ein Fenster.** Prüfen, verfolgen, Reste ansehen und das Ergebnis lesen sind Schritte derselben
-  Seite, kein Stapel von Pop-ups.
+- **Ein Fenster.** Verfolgen, Reste ansehen und das Ergebnis lesen sind Schritte derselben Seite,
+  kein Stapel von Pop-ups.
+- **Online nachschlagen.** Klicken Sie mit der rechten Maustaste auf eine App, um online nach ihrem
+  Namen zu suchen.
 - **Autostart.** Sehen Sie, was mit Windows startet, und schalten Sie ab, was Sie nicht brauchen.
 - **Für Windows 11 gemacht.** Natives WinUI 3, hell und dunkel, mit flüssigen Animationen.
 

@@ -4,7 +4,7 @@ use crate::work::{Feed, Job};
 use cleanest_core::leftovers::{Evidence, Leftover, Report, Target};
 use cleanest_core::platform::reg::{Hive, RegPath};
 use cleanest_core::startup::Entry;
-use cleanest_core::uninstall::{Event, Outcome};
+use cleanest_core::uninstall::{Event, Method, Outcome};
 use cleanest_core::{App, Date, Installer, Scope, Source};
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
@@ -77,6 +77,11 @@ pub fn uninstall(job: &Job, sender: &Sender<Feed>) {
         }
         _ = sender.send(Feed::Uninstall(Event::Started(index)));
         pause(1_400);
+        // This one shows how the next way takes over.
+        if job.options.quiet && app.installer == Installer::Unknown {
+            _ = sender.send(Feed::Uninstall(Event::Trying(index, Method::Direct)));
+            pause(1_000);
+        }
         let outcome = match app.installer {
             _ if app.broken => Outcome::NoUninstaller,
             Installer::Unknown if !job.options.quiet => Outcome::Cancelled,

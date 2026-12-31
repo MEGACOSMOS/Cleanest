@@ -29,8 +29,8 @@ struct Status {
 pub fn dock(shell: &Shell, context: &Context) -> Border {
     let open = shell.dock_open();
     let content = match &shell.flow {
-        Some(flow) if flow.stage != Stage::Review => describe(shell, flow, open, context),
-        _ => View::from(""),
+        Some(flow) => describe(shell, flow, open, context),
+        None => View::from(""),
     };
     floating(shell, open)
         .automation_id("dock")
@@ -134,7 +134,7 @@ fn status(shell: &Shell, flow: &Flow) -> Status {
     let total = flow.apps.len();
     let share = |done: usize, total: usize| (done > 0).then(|| done as f64 / total.max(1) as f64);
     match flow.stage {
-        Stage::Review | Stage::Running if flow.preparing => Status {
+        Stage::Running if flow.preparing => Status {
             key: "preparing".into(),
             mark: glyph(icon::SHIELD).into(),
             title: lang.preparing.into(),
@@ -142,7 +142,7 @@ fn status(shell: &Shell, flow: &Flow) -> Status {
             progress: None,
             busy: true,
         },
-        Stage::Review | Stage::Running if flow.searching => Status {
+        Stage::Running if flow.searching => Status {
             key: "searching".into(),
             mark: glyph(icon::SEARCH).into(),
             title: lang.looking_for_leftovers.into(),
@@ -150,7 +150,7 @@ fn status(shell: &Shell, flow: &Flow) -> Status {
             progress: None,
             busy: true,
         },
-        Stage::Review | Stage::Running => {
+        Stage::Running => {
             let running = flow.running().collect::<Vec<_>>();
             let position = fill(lang.progress, [flow.finished(), total]);
             // The one thing here that waits for the user.

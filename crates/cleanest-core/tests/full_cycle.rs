@@ -111,7 +111,7 @@ fn uninstall_and_clean() {
 
     let footprints = Footprint::capture(std::slice::from_ref(&app));
     let outcomes = Mutex::new(Vec::new());
-    let options = Options { quiet: true, parallel: 1, restore_point: false };
+    let options = Options { quiet: true, parallel: 1, restore_point: false, last_resort: false };
     uninstall::run(
         std::slice::from_ref(&app),
         options,

@@ -69,10 +69,10 @@ compris celles des programmes 32 bits (`WOW6432Node`).
 ## Silencieux du début à la fin
 
 Cleanest reconnaît comment chaque programme de désinstallation a été conçu et le lance avec ses
-options silencieuses : aucun assistant ne s'ouvre. Avant de commencer, vous voyez quelles
-applications sont supprimées en silence et lesquelles ne le sont pas.
+options silencieuses : aucun assistant ne s'ouvre. Il commence dès que vous cliquez sur Désinstaller
+et montre comment chaque application est supprimée.
 
-![Vérification de trois applications, toutes silencieuses : aucune fenêtre ne s'ouvrira](review.png)
+![Quatre applications en cours de désinstallation : deux sont terminées, et l'assistant de la troisième reçoit ses réponses automatiquement](uninstalling.png)
 
 Il reconnaît Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop et Chocolatey, ainsi que toute application qui déclare sa propre
@@ -93,6 +93,9 @@ commande silencieuse. Il supprime aussi les jeux Steam, en effaçant leurs fichi
   son entrée dans la liste des applications, après avoir sauvegardé les clés du Registre. Il refuse
   de le faire pour les antivirus, les VPN, les pilotes et les dossiers qui n'appartiennent peut-être
   pas qu'à cette application.
+- **Il n'abandonne pas.** Quand une méthode échoue, Cleanest passe aussitôt à la suivante.
+  L'assistant ne s'ouvre pour vous que si toutes échouent, une fois les autres applications
+  terminées.
 - **Vérifié à la fin.** Quoi que dise le programme de désinstallation, Cleanest confirme que
   l'application a vraiment disparu.
 - **En ligne de commande.** Ceci désinstalle une application et nettoie ses résidus sûrs, fichiers
@@ -107,8 +110,9 @@ commande silencieuse. Il supprime aussi les jeux Steam, en effaçant leurs fichi
 
 - **Trouve plus que les Paramètres de Windows.** Les programmes du Registre, Microsoft Store, Steam,
   Scoop, Chocolatey et les programmes que Windows ne connaît pas.
-- **Une seule fenêtre.** Vérifier, suivre, contrôler les résidus et voir le résultat sont des étapes
-  de la même page, pas une pile de fenêtres surgissantes.
+- **Une seule fenêtre.** Suivre, contrôler les résidus et voir le résultat sont des étapes de la
+  même page, pas une pile de fenêtres surgissantes.
+- **Recherche en ligne.** Faites un clic droit sur une application pour rechercher son nom en ligne.
 - **Démarrage.** Voyez ce qui démarre avec Windows et désactivez ce dont vous n'avez pas besoin.
 - **Fait pour Windows 11.** WinUI 3 natif, clair et sombre, avec des animations fluides.
 

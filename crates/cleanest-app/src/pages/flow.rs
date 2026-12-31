@@ -3,7 +3,7 @@
 use super::Context;
 use crate::flow::{Flow, ItemState, Stage};
 use crate::lang::{Lang, fill};
-use crate::shell::{Message, Shell, Toggle};
+use crate::shell::{Message, Shell};
 use crate::theme::{self, icon};
 use crate::widgets::app_row::app_icon;
 use cleanest_core::App;
@@ -16,7 +16,6 @@ pub fn page(shell: &Shell, context: &Context) -> View {
         return View::from("");
     };
     let (key, content) = match flow.stage {
-        Stage::Review => ("review", review(shell, flow, context)),
         Stage::Running => ("running", running(shell, flow, context)),
         Stage::Leftovers => ("leftovers", leftovers(shell, flow, context)),
         Stage::Done => ("done", done(shell, flow, context)),
@@ -34,7 +33,6 @@ pub fn page(shell: &Shell, context: &Context) -> View {
 fn steps(shell: &Shell, flow: &Flow) -> StackPanel {
     let lang = shell.lang;
     let labels = [
-        (Stage::Review, lang.step_review),
         (Stage::Running, lang.uninstall),
         (Stage::Leftovers, lang.step_leftovers),
         (Stage::Done, lang.step_done),
@@ -180,121 +178,17 @@ fn cards(children: Vec<KeyedView>) -> ScrollViewer {
     )
 }
 
-fn review(shell: &Shell, flow: &Flow, context: &Context) -> View {
-    let lang = shell.lang;
-    let palette = shell.palette;
-    let size = flow.apps.iter().filter_map(|app| app.size).sum();
-    let windows = flow
-        .methods
-        .iter()
-        .filter(|method| **method == Method::Window)
-        .count();
-
-    let mut children = Vec::new();
-    if shell.should_elevate() {
-        let count = flow.needing_admin();
-        children.push(keyed(
-            "elevate",
-            theme::card()
-                .margin(Thickness::new(0.0, 0.0, 0.0, 8.0))
-                .content(
-                    Grid::new()
-                        .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
-                        .column_spacing(16.0)
-                        .children((
-                            theme::glyph(icon::SHIELD, 22.0)
-                                .foreground(ThemeBrush::AccentText)
-                                .vertical_alignment(VerticalAlignment::Center),
-                            StackPanel::new().grid_column(1).spacing(1.0).children((
-                                theme::strong(lang.elevate_title),
-                                theme::body(lang.count(lang.elevate_text, count))
-                                    .font_size(12.0)
-                                    .opacity(0.68),
-                            )),
-                            Button::new()
-                                .grid_column(2)
-                                .automation_id("elevate")
-                                .vertical_alignment(VerticalAlignment::Center)
-                                .on_click(context.callback(|()| Message::Elevate))
-                                .content(lang.restart_as_admin),
-                        )),
-                ),
-        ));
-    }
-    children.extend(flow.apps.iter().zip(&flow.methods).map(|(app, method)| {
-        let (text, color) = match method {
-            Method::Silent => (lang.method_silent, palette.success()),
-            Method::Window => (lang.method_window, palette.caution()),
-            Method::Hidden => (lang.method_hidden, palette.success()),
-            Method::Direct => (lang.method_recycle, palette.neutral()),
-            Method::LeftoversOnly => (lang.method_leftovers, palette.neutral()),
-        };
-        keyed(
-            app.id.as_str(),
-            app_card(
-                shell,
-                app,
-                app.size
-                    .map(|size| lang.size(size))
-                    .unwrap_or_else(|| app.publisher.clone()),
-                vec![theme::badge(text, color, palette).into()],
-            ),
-        )
-    }));
-
-    let title = match flow.apps.as_slice() {
-        [app] => fill(lang.uninstall_named, [&app.name]),
-        apps => lang.count(lang.uninstall_apps, apps.len()),
+/// Which way of removing it is being tried. The visible wizard is described by the text instead.
+fn method_badge(shell: &Shell, method: Method) -> Option<View> {
+    let (lang, palette) = (shell.lang, shell.palette);
+    let (text, color) = match method {
+        Method::Silent => (lang.method_silent, palette.success()),
+        Method::Hidden => (lang.method_hidden, palette.success()),
+        Method::Direct => (lang.method_recycle, palette.neutral()),
+        Method::LeftoversOnly => (lang.method_leftovers, palette.neutral()),
+        Method::Window => return None,
     };
-    let text = match windows {
-        0 => lang.no_window.to_string(),
-        count => lang.count(lang.open_wizard, count),
-    };
-    let options =
-        theme::row(20.0).children((
-            CheckBox::new()
-                .is_checked(flow.quiet)
-                .on_is_checked_changed(
-                    context.callback(|on: Option<bool>| Message::FlowQuiet(on == Some(true))),
-                )
-                .content(lang.silent_mode),
-            CheckBox::new()
-                .is_checked(shell.settings.restore_point && shell.elevated)
-                .is_enabled(shell.elevated)
-                .on_is_checked_changed(context.callback(|on: Option<bool>| {
-                    Message::Set(Toggle::RestorePoint, on == Some(true))
-                }))
-                .content(lang.restore_point),
-        ));
-    Grid::new()
-        .rows([GridLength::Auto, GridLength::STAR, GridLength::Auto])
-        .children((
-            heading(
-                title,
-                if size > 0 {
-                    format!("{} · {text}", lang.size(size))
-                } else {
-                    text
-                },
-            ),
-            cards(children),
-            footer(
-                options,
-                vec![
-                    Button::new()
-                        .on_click(context.callback(|()| Message::Finish))
-                        .content(lang.cancel)
-                        .into(),
-                    Button::new()
-                        .style(ButtonStyle::Accent)
-                        .automation_id("start")
-                        .on_click(context.callback(|()| Message::Start))
-                        .content(theme::icon_label(icon::DELETE, lang.uninstall))
-                        .into(),
-                ],
-            ),
-        ))
-        .into()
+    Some(theme::badge(text, color, palette).into())
 }
 
 fn outcome_text(outcome: &Outcome, lang: Lang) -> String {
@@ -337,18 +231,21 @@ fn running(shell: &Shell, flow: &Flow, context: &Context) -> View {
                         lang.uninstalling
                     }
                     .into(),
-                    vec![
-                        Button::new()
-                            .style(ButtonStyle::Subtle)
-                            .on_click(context.callback(move |()| Message::Skip(index)))
-                            .content(theme::icon_label(icon::SKIP, lang.skip))
-                            .into(),
-                        ProgressRing::new()
-                            .width(20.0)
-                            .height(20.0)
-                            .is_active(true)
-                            .into(),
-                    ],
+                    method_badge(shell, flow.methods[index])
+                        .into_iter()
+                        .chain([
+                            Button::new()
+                                .style(ButtonStyle::Subtle)
+                                .on_click(context.callback(move |()| Message::Skip(index)))
+                                .content(theme::icon_label(icon::SKIP, lang.skip))
+                                .into(),
+                            ProgressRing::new()
+                                .width(20.0)
+                                .height(20.0)
+                                .is_active(true)
+                                .into(),
+                        ])
+                        .collect(),
                 ),
                 ItemState::Finished(outcome) => {
                     let (code, color) = match outcome {
@@ -478,26 +375,32 @@ fn done(shell: &Shell, flow: &Flow, context: &Context) -> View {
                 ]),
         ),
     ];
+    let offer = |code: &str, text: &str, button: Button| {
+        theme::card().content(
+            Grid::new()
+                .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
+                .column_spacing(16.0)
+                .children((
+                    theme::glyph(code, 20.0).vertical_alignment(VerticalAlignment::Center),
+                    theme::body(text)
+                        .grid_column(1)
+                        .vertical_alignment(VerticalAlignment::Center),
+                    button.grid_column(2),
+                )),
+        )
+    };
     if flow.needs_restart() {
-        children.push(keyed(
-            "restart",
-            theme::card().content(
-                Grid::new()
-                    .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
-                    .column_spacing(16.0)
-                    .children((
-                        theme::glyph(icon::RESTART, 20.0)
-                            .vertical_alignment(VerticalAlignment::Center),
-                        theme::body(lang.restart_text)
-                            .grid_column(1)
-                            .vertical_alignment(VerticalAlignment::Center),
-                        Button::new()
-                            .grid_column(2)
-                            .on_click(context.callback(|()| Message::RestartWindows))
-                            .content(lang.restart_now),
-                    )),
-            ),
-        ));
+        let restart = Button::new()
+            .on_click(context.callback(|()| Message::RestartWindows))
+            .content(lang.restart_now);
+        children.push(keyed("restart", offer(icon::RESTART, lang.restart_text, restart)));
+    }
+    if !shell.elevated && flow.needs_admin() {
+        let elevate = Button::new()
+            .automation_id("elevate")
+            .on_click(context.callback(|()| Message::Elevate))
+            .content(lang.restart_as_admin);
+        children.push(keyed("elevate", offer(icon::SHIELD, lang.elevate_text, elevate)));
     }
     children.extend(remaining.iter().map(|(app, outcome)| {
         keyed(

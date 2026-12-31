@@ -55,12 +55,15 @@ const ATTEMPTS: u32 = 4;
 struct Patience {
     /// An uninstaller that does nothing for this long waits for someone.
     working: Duration,
+    /// The same when it is asking something that [`buttons`] has no answer for.
+    asking: Duration,
     /// The same once the application is gone, when only a farewell can be left.
     gone: Duration,
 }
 
 const PATIENCE: Patience = Patience {
     working: Duration::from_secs(45),
+    asking: Duration::from_secs(8),
     gone: Duration::from_secs(10),
 };
 
@@ -153,12 +156,14 @@ fn lead(
             last_state = state;
         }
         let mut repeats = false;
+        let mut answered = false;
         for page in &pages {
             let choice = buttons::choose(&page.dialog, busy);
             restart |= choice.restart;
             let Choice { control: Some(control), .. } = choice else {
                 continue;
             };
+            answered = true;
             let (times, last) = pressed
                 .entry(digest(&(&page.dialog, control)))
                 .or_insert_with(|| (0, start));
@@ -175,7 +180,13 @@ fn lead(
         }
 
         let gone = gone();
-        let limit = if gone { patience.gone } else { patience.working };
+        let limit = if gone {
+            patience.gone
+        } else if !answered && pages.iter().any(|page| page.dialog.asks()) {
+            patience.asking
+        } else {
+            patience.working
+        };
         if still_since.elapsed() > limit || start.elapsed() > LIMIT || (repeats && !busy) {
             tree.kill();
             return if gone {
@@ -483,7 +494,8 @@ mod tests {
         fn run_until(&self, stopped: &(dyn Fn() -> bool + Sync)) -> End {
             let mark = self.folder.join("mark");
             let patience = Patience {
-                working: Duration::from_secs(4),
+                working: Duration::from_secs(60),
+                asking: Duration::from_secs(2),
                 gone: Duration::from_secs(2),
             };
             run_for(patience, &self.command, &|| !mark.exists(), stopped)
@@ -549,9 +561,12 @@ mod tests {
         let stuck = Wizard::new("stuck", "Page 'Foo' 'Type the password' 'Validate' 'Cancel'");
         let repeats = Wizard::new("repeats", "while ($true) { Ask 'Remove Foo?' }");
         for wizard in [&stuck, &repeats] {
+            let start = Instant::now();
             let end = wizard.run();
             assert!(matches!(end, End::Stuck), "{end:?}");
             assert!(!wizard.is_done());
+            // A question without an answer does not need the patience for one that is working.
+            assert!(start.elapsed() < Duration::from_secs(40));
         }
     }
 }

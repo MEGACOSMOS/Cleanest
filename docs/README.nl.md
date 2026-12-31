@@ -67,10 +67,10 @@ Het doorzoekt de sleutels van de huidige gebruiker en van de hele pc (`HKCU` en 
 ## Stil van begin tot eind
 
 Cleanest herkent waarmee een verwijderprogramma is gemaakt en start het met de bijbehorende stille
-opties, zodat er geen wizard opent. Voor het begint, zie je welke apps stil worden verwijderd en
-welke niet.
+opties, zodat er geen wizard opent. Het begint zodra je op Verwijderen klikt en laat zien hoe elke
+app wordt verwijderd.
 
-![Controle van drie apps, allemaal stil: er opent geen venster](review.png)
+![Vier apps worden verwijderd: twee zijn klaar, en de wizard van de derde wordt automatisch beantwoord](uninstalling.png)
 
 Het herkent Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop en Chocolatey, en elke app die een eigen stille opdracht opgeeft. Ook
@@ -90,6 +90,8 @@ Steam-games verwijdert het, door hun bestanden te wissen.
   taken en de vermelding in de lijst met apps, nadat er een back-up van de registersleutels is
   gemaakt. Bij antivirus, VPN's, stuurprogramma's en mappen die misschien niet alleen van die app
   zijn, weigert het dit.
+- **Het geeft niet op.** Mislukt een manier, dan gaat Cleanest meteen door met de volgende. Alleen
+  als ze allemaal mislukken, opent de wizard voor jou, nadat de andere apps klaar zijn.
 - **Aan het eind gecontroleerd.** Wat het verwijderprogramma ook zegt, Cleanest controleert of de
   app echt weg is.
 - **Vanaf de opdrachtregel.** Dit verwijdert een app en ruimt de veilige restanten op, bestanden en
@@ -103,8 +105,9 @@ Steam-games verwijdert het, door hun bestanden te wissen.
 
 - **Vindt meer dan de Windows-instellingen.** Programma's in het register, Microsoft Store, Steam,
   Scoop, Chocolatey en programma's die Windows niet kent.
-- **Eén venster.** Controleren, volgen, restanten bekijken en het resultaat zien zijn stappen op
-  dezelfde pagina, geen stapel pop-ups.
+- **Eén venster.** Volgen, restanten bekijken en het resultaat zien zijn stappen op dezelfde pagina,
+  geen stapel pop-ups.
+- **Online opzoeken.** Klik met de rechtermuisknop op een app om online naar de naam te zoeken.
 - **Opstarten.** Bekijk wat met Windows start en zet uit wat je niet nodig hebt.
 - **Gemaakt voor Windows 11.** Native WinUI 3, licht en donker, met vloeiende animaties.
 

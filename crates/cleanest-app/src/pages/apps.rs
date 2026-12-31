@@ -175,7 +175,7 @@ fn list(shell: &Shell, context: &Context) -> View {
     theme::virtual_list(source, bottom).into()
 }
 
-/// Appears once something is selected, and is the only way to start removing it.
+/// Appears once something is selected, to remove it all at once.
 fn selection_bar(shell: &Shell, context: &Context) -> Border {
     let lang = shell.lang;
     let count = shell.selected_apps().count();
@@ -213,8 +213,8 @@ fn selection_bar(shell: &Shell, context: &Context) -> Border {
                     Button::new()
                         .grid_column(4)
                         .style(ButtonStyle::Accent)
-                        .automation_id("review")
-                        .on_click(context.callback(|()| Message::Review))
+                        .automation_id("uninstall")
+                        .on_click(context.callback(|()| Message::Uninstall))
                         .content(theme::icon_label(icon::DELETE, lang.uninstall)),
                 )),
         )

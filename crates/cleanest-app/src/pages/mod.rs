@@ -105,7 +105,7 @@ pub fn window(shell: &Shell, context: &mut Context) -> View {
 }
 
 fn title_bar(shell: &Shell, context: &Context) -> TitleBar {
-    const LOGO: &[u8] = include_bytes!("../../../../assets/cleanest.png");
+    const LOGO: &[u8] = include_bytes!("../../../../assets/cleanest-small.png");
     let lang = shell.lang;
     let mode = if shell.launch.demo {
         lang.demo

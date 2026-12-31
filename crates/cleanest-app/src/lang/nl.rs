@@ -39,7 +39,6 @@ pub const STRINGS: Strings = Strings {
     select_all: "Alles selecteren",
     clear: "Wissen",
     uninstall: "Verwijderen",
-    uninstall_named: "{} verwijderen?",
 
     // Categories
     category_all: "Alle",
@@ -65,23 +64,18 @@ pub const STRINGS: Strings = Strings {
     open_location: "Locatie openen",
     website: "Website",
     open_website: "Website openen",
+    search_online: "Online zoeken",
 
-    // Reviewing an uninstallation
-    step_review: "Controleren",
+    // Steps and ways of uninstalling
     step_leftovers: "Restanten",
     step_done: "Klaar",
-    elevate_title: "Eén toestemmingsvraag",
+    elevate_text: "Als administrator heeft Cleanest meer manieren om te verwijderen wat overblijft.",
     restart_as_admin: "Opnieuw starten als administrator",
     needs_admin: "Voor deze wijziging zijn administratorrechten nodig.",
     method_silent: "Stil",
     method_hidden: "Automatische wizard",
-    method_window: "Opent een wizard",
     method_recycle: "Gaat naar de Prullenbak",
     method_leftovers: "Alleen restanten",
-    no_window: "Er wordt geen venster geopend.",
-    silent_mode: "Stille modus",
-    restore_point: "Herstelpunt",
-    cancel: "Annuleren",
 
     // Uninstalling
     uninstalling: "Bezig met verwijderen…",
@@ -148,7 +142,7 @@ pub const STRINGS: Strings = Strings {
     freed: "vrijgemaakt",
     restart_text: "Sommige bestanden verdwijnen pas nadat de pc opnieuw is opgestart.",
     restart_now: "Nu opnieuw opstarten",
-    retry: "Opnieuw proberen met wizard",
+    retry: "Opnieuw proberen",
     back_to_apps: "Terug naar apps",
     in_recycle_bin: "{} blijft in de Prullenbak totdat je deze leegt.",
     backup_kept: "Wat uit het register is verwijderd, staat in {}.",
@@ -175,7 +169,7 @@ pub const STRINGS: Strings = Strings {
     elevate_setting: "Altijd openen als administrator",
     elevate_setting_text: "Windows vraagt het één keer bij het openen, niet voor elke app die je verwijdert.",
     quiet_setting: "Voorkeur voor stille modus",
-    quiet_setting_text: "Beantwoordt wizards uit het zicht en verwijdert de app rechtstreeks als het verwijderprogramma faalt.",
+    quiet_setting_text: "Probeert elke manier om de app zonder vensters te verwijderen. De wizard opent alleen als ze allemaal mislukken.",
     parallel_setting: "Gelijktijdige verwijderingen",
     parallel_setting_text: "Alleen stille verwijderingen lopen gelijktijdig.",
     restore_setting: "Herstelpunt maken",
@@ -219,18 +213,6 @@ pub const STRINGS: Strings = Strings {
     clean_items: &[
         "{} item opschonen",
         "{} items opschonen",
-    ],
-    elevate_text: &[
-        "{} app voor alle gebruikers. Start opnieuw als administrator, zodat Windows het maar één keer vraagt.",
-        "{} apps voor alle gebruikers. Start opnieuw als administrator, zodat Windows het één keer vraagt en niet voor elke app.",
-    ],
-    uninstall_apps: &[
-        "{} app verwijderen?",
-        "{} apps verwijderen?",
-    ],
-    open_wizard: &[
-        "{} app opent een eigen wizard.",
-        "{} apps openen hun eigen wizard, een voor een.",
     ],
     apps_removed: &[
         "app verwijderd",

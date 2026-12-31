@@ -165,7 +165,7 @@ pub fn clean(demo: bool, items: Vec<Leftover>, recycle: bool, context: &Componen
 
 /// Remembers a selection across the restart as administrator.
 ///
-/// Only identifiers are kept, and the new instance shows them for review again: the file is
+/// Only identifiers are kept, and the new instance does no more than select them: the file is
 /// writable by any program of this user, so it must not be able to cause anything by itself.
 pub fn save_selection(ids: &[String]) -> std::io::Result<()> {
     let folder = env::app_dir();

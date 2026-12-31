@@ -69,10 +69,10 @@ los programas de 32 bits (`WOW6432Node`).
 ## Silencioso de principio a fin
 
 Cleanest reconoce cómo se hizo cada desinstalador y lo ejecuta con sus parámetros silenciosos, así
-que no se abre ningún asistente. Antes de empezar, ves qué aplicaciones se eliminan en silencio y
-cuáles no.
+que no se abre ningún asistente. Empieza en cuanto pulsas Desinstalar y muestra cómo se está
+eliminando cada aplicación.
 
-![Revisión de tres aplicaciones, todas silenciosas: no se abrirá ninguna ventana](review.png)
+![Cuatro aplicaciones desinstalándose: dos ya están, y el asistente de la tercera se responde automáticamente](uninstalling.png)
 
 Reconoce Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop y Chocolatey, y cualquier aplicación que declare su propio comando
@@ -93,6 +93,8 @@ silencioso. También elimina juegos de Steam, borrando sus archivos.
   tareas programadas y su entrada en la lista de aplicaciones, tras copiar las claves del Registro.
   Se niega a hacerlo con antivirus, VPN, controladores y carpetas que puedan no ser solo de esa
   aplicación.
+- **No se rinde.** Cuando una forma falla, Cleanest pasa enseguida a la siguiente. Solo si fallan
+  todas se abre el asistente para ti, cuando las demás aplicaciones han terminado.
 - **Comprobado al final.** Diga lo que diga el desinstalador, Cleanest confirma que la aplicación ha
   desaparecido de verdad.
 - **Desde la línea de comandos.** Esto desinstala una aplicación y limpia sus restos seguros,
@@ -106,8 +108,10 @@ silencioso. También elimina juegos de Steam, borrando sus archivos.
 
 - **Encuentra más que la Configuración de Windows.** Programas del Registro, Microsoft Store, Steam,
   Scoop, Chocolatey y programas que Windows no conoce.
-- **Una sola ventana.** Revisar, seguir el proceso, comprobar los restos y ver el resultado son
-  pasos de la misma página, no un montón de ventanas emergentes.
+- **Una sola ventana.** Seguir el proceso, comprobar los restos y ver el resultado son pasos de la
+  misma página, no un montón de ventanas emergentes.
+- **Búsqueda en línea.** Haz clic con el botón derecho en una aplicación para buscar su nombre en
+  línea.
 - **Inicio de Windows.** Mira qué se inicia con Windows y desactiva lo que no necesites.
 - **Hecho para Windows 11.** WinUI 3 nativo, claro y oscuro, con animaciones suaves.
 

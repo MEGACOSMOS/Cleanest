@@ -67,9 +67,9 @@ It searches the keys of the current user and of the whole PC (`HKCU` and `HKLM`)
 ## Silent from start to finish
 
 Cleanest recognizes how each uninstaller was made and runs it with its silent switches, so no wizard
-opens. Before starting, you see which apps are removed silently and which are not.
+opens. It starts as soon as you press Uninstall, and shows how each app is being removed.
 
-![Review of three apps, all silent: no window will open](docs/review.png)
+![Four apps being uninstalled: two are done, and the wizard of the third is answered automatically](docs/uninstalling.png)
 
 It recognizes Windows Installer, WiX, Inno Setup, NSIS, Squirrel, InstallBuilder, Chromium, NVIDIA,
 WinGet, Microsoft Store, Scoop and Chocolatey, and any app that declares its own silent command. It
@@ -87,6 +87,8 @@ also removes Steam games, by deleting their files.
   its folder to the Recycle Bin and removes its shortcuts, services, scheduled tasks and entry in
   the list of apps, after backing up the registry keys. It refuses to do this to antivirus, VPNs,
   drivers and folders that may not belong to that app alone.
+- **It does not give up.** When one way fails, Cleanest goes on to the next at once. Only if they
+  all fail does the wizard open for you, after the other apps are done.
 - **Checked at the end.** Whatever the uninstaller says, Cleanest confirms that the app is really
   gone.
 - **From the command line.** This uninstalls an app and cleans its safe leftovers, files and
@@ -100,8 +102,9 @@ also removes Steam games, by deleting their files.
 
 - **Finds more than Settings does.** Programs in the registry, Microsoft Store, Steam, Scoop,
   Chocolatey, and programs that Windows does not know about.
-- **One window.** Reviewing, following, checking leftovers and seeing the result are steps of the
+- **One window.** Following the process, checking leftovers and seeing the result are steps of the
   same page, not a pile of pop-ups.
+- **Look it up.** Right-click an app to search for its name online.
 - **Startup.** See what starts with Windows and turn off what you do not need.
 - **Made for Windows 11.** Native WinUI 3, light and dark, with smooth animations.
 

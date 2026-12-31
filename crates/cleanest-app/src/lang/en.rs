@@ -39,7 +39,6 @@ pub const STRINGS: Strings = Strings {
     select_all: "Select all",
     clear: "Clear",
     uninstall: "Uninstall",
-    uninstall_named: "Uninstall {}?",
 
     // Categories
     category_all: "All",
@@ -65,23 +64,18 @@ pub const STRINGS: Strings = Strings {
     open_location: "Open location",
     website: "Website",
     open_website: "Open website",
+    search_online: "Search online",
 
-    // Reviewing an uninstallation
-    step_review: "Review",
+    // Steps and ways of uninstalling
     step_leftovers: "Leftovers",
     step_done: "Done",
-    elevate_title: "A single permission prompt",
+    elevate_text: "As administrator, Cleanest has more ways to remove what is left.",
     restart_as_admin: "Restart as administrator",
     needs_admin: "This change needs administrator rights.",
     method_silent: "Silent",
     method_hidden: "Automatic wizard",
-    method_window: "Opens a wizard",
     method_recycle: "Goes to the Recycle Bin",
     method_leftovers: "Leftovers only",
-    no_window: "No window will open.",
-    silent_mode: "Silent mode",
-    restore_point: "Restore point",
-    cancel: "Cancel",
 
     // Uninstalling
     uninstalling: "Uninstalling…",
@@ -148,7 +142,7 @@ pub const STRINGS: Strings = Strings {
     freed: "freed",
     restart_text: "Some files only go away after you restart the PC.",
     restart_now: "Restart now",
-    retry: "Try again with its wizard",
+    retry: "Try again",
     back_to_apps: "Back to apps",
     in_recycle_bin: "{} stay in the Recycle Bin until you empty it.",
     backup_kept: "What left the registry is kept in {}.",
@@ -175,7 +169,7 @@ pub const STRINGS: Strings = Strings {
     elevate_setting: "Always open as administrator",
     elevate_setting_text: "Windows asks once when opening, not for each app you remove.",
     quiet_setting: "Prefer silent mode",
-    quiet_setting_text: "Answers wizards out of sight, and removes the app directly if its uninstaller fails.",
+    quiet_setting_text: "Tries every way to remove an app without windows. Its wizard only opens if they all fail.",
     parallel_setting: "Simultaneous uninstalls",
     parallel_setting_text: "Only silent ones run in parallel.",
     restore_setting: "Create a restore point",
@@ -219,18 +213,6 @@ pub const STRINGS: Strings = Strings {
     clean_items: &[
         "Clean {} item",
         "Clean {} items",
-    ],
-    elevate_text: &[
-        "{} app for all users. Restart as administrator so that Windows asks once, not for each one.",
-        "{} apps for all users. Restart as administrator so that Windows asks once, not for each one.",
-    ],
-    uninstall_apps: &[
-        "Uninstall {} app?",
-        "Uninstall {} apps?",
-    ],
-    open_wizard: &[
-        "{} app will open its wizard.",
-        "{} apps will open their wizards, one at a time.",
     ],
     apps_removed: &[
         "app removed",
